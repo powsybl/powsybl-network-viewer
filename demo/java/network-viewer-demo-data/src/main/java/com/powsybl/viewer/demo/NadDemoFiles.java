@@ -10,11 +10,20 @@ package com.powsybl.viewer.demo;
 import com.powsybl.computation.local.LocalComputationManager;
 import com.powsybl.diagram.test.Networks;
 import com.powsybl.ieeecdf.converter.IeeeCdfNetworkFactory;
+import com.powsybl.iidm.network.Battery;
 import com.powsybl.iidm.network.ImportConfig;
 import com.powsybl.iidm.network.Line;
+import com.powsybl.iidm.network.Load;
+import com.powsybl.iidm.network.LoadType;
 import com.powsybl.iidm.network.Network;
+import com.powsybl.iidm.network.ShuntCompensator;
+import com.powsybl.iidm.network.Substation;
+import com.powsybl.iidm.network.SwitchKind;
 import com.powsybl.iidm.network.Terminal;
+import com.powsybl.iidm.network.ThreeWindingsTransformerAdder;
+import com.powsybl.iidm.network.TopologyKind;
 import com.powsybl.iidm.network.TwoSides;
+import com.powsybl.iidm.network.VoltageLevel;
 import com.powsybl.iidm.network.test.EurostagTutorialExample1Factory;
 import com.powsybl.iidm.network.test.FourSubstationsNodeBreakerFactory;
 import com.powsybl.iidm.network.test.ScadaNetworkFactory;
@@ -357,7 +366,7 @@ public final class NadDemoFiles {
                 getNadParametersWithDoubleArrows(),
                 VoltageLevelFilter.NO_FILTER);
     }
-    
+
     private static NadParameters getNadParametersWithComponents() {
         SvgParameters svgParameters = new SvgParameters()
                 .setCssLocation(SvgParameters.CssLocation.EXTERNAL_NO_IMPORT);
@@ -384,11 +393,222 @@ public final class NadDemoFiles {
                         );
         return nadParameters;
     }
-    
+
     public static void drawNetworkWithTwoVoltageLevelsAndComponents(Path demoResourcesDirectory) {
         Network network = Networks.createTwoVoltageLevels();
         NetworkAreaDiagram.draw(network, demoResourcesDirectory.resolve("nad-edge-info-components"),
                 getNadParametersWithComponents(),
                 VoltageLevelFilter.NO_FILTER);
+    }
+
+    public static void drawFourSubstationsWithInjections(Path demoResourcesDirectory) {
+        Network network = FourSubstationsNodeBreakerFactory.create();
+        // Open the coupler to get a two-nodes voltage level
+        network.getSwitch("S1VL2_COUPLER").setOpen(true);
+        // Add shunt capacitor
+        VoltageLevel s1vl2 = network.getVoltageLevel("S1VL2");
+        s1vl2.getNodeBreakerView().newDisconnector().setId("S1VL2_BBS1_SCC_DISCONNECTOR").setOpen(true).setNode1(0).setNode2(24).add();
+        s1vl2.getNodeBreakerView().newBreaker().setId("S1VL2_BBS1_SCC_BREAKER").setOpen(false).setNode1(24).setNode2(25).add();
+        ShuntCompensator shuntCapacitor = s1vl2.newShuntCompensator()
+                .setId("SHUNT_CAPACITOR")
+                .setNode(25)
+                .setSectionCount(1)
+                .newLinearModel()
+                .setMaximumSectionCount(1)
+                .setBPerSection(0.032)
+                .add()
+                .add();
+        shuntCapacitor.getTerminal().setQ(1920.0).setP(0.);
+        // Add battery
+        VoltageLevel s1vl1 = network.getVoltageLevel("S1VL1");
+        s1vl1.getNodeBreakerView().newDisconnector().setId("S1VL1_BATTERY_DISCONNECTOR").setNode1(0).setNode2(5).add();
+        s1vl1.getNodeBreakerView().newBreaker().setId("S1VL1_BATTERY_BREAKER").setNode1(5).setNode2(6).add();
+        Battery battery = s1vl1.newBattery()
+                .setId("BATTERY")
+                .setNode(6)
+                .setTargetP(50.)
+                .setTargetQ(2.)
+                .setMinP(-5)
+                .setMaxP(60)
+                .add();
+        battery.getTerminal().setP(15.);
+        // Override NaN value on shunt
+        network.getShuntCompensator("SHUNT").getTerminal().setP(0.);
+
+        // Add voltage levels to S3
+        Substation s3 = network.getSubstation("S3");
+        VoltageLevel s3vl2 = createVoltageLevel(s3, "S3VL2");
+        createBusbar(s3vl2, "S3VL2_BBS1", 0);
+        createBusbar(s3vl2, "S3VL2_BBS2", 1);
+        VoltageLevel s3vl3 = createVoltageLevel(s3, "S3VL3");
+        createBusbar(s3vl3, "S3VL3_BBS1", 0);
+        createBusbar(s3vl3, "S3VL3_BBS2", 1);
+        // Add substation S5 and its voltage level
+        Substation s5 = network.newSubstation()
+                .setId("S5")
+                .add();
+        VoltageLevel s5vl1 = createVoltageLevel(s5, "S5VL1");
+        createBusbar(s5vl1, "S5VL1_BBS1", 0);
+        // add couplers between busbar sections
+        createSwitch(s3vl2, "S3VL2_BBS1_COUPLER_DISCONNECTOR", SwitchKind.DISCONNECTOR, false, 0, 26);
+        createSwitch(s3vl2, "S3VL2_BBS2_COUPLER_DISCONNECTOR", SwitchKind.DISCONNECTOR, false, 1, 27);
+        createSwitch(s3vl2, "S3VL2_COUPLER", SwitchKind.BREAKER, true, 26, 27);
+        createSwitch(s3vl3, "S3VL3_BBS1_COUPLER_DISCONNECTOR", SwitchKind.DISCONNECTOR, false, 0, 31);
+        createSwitch(s3vl3, "S3VL3_BBS2_COUPLER_DISCONNECTOR", SwitchKind.DISCONNECTOR, false, 1, 32);
+        createSwitch(s3vl3, "S3VL3_COUPLER", SwitchKind.BREAKER, true, 31, 32);
+        // add loads to S3VL2
+        createSwitch(s3vl2, "S3VL2_BBS1_LD1_DISCONNECTOR", SwitchKind.DISCONNECTOR, true, 0, 33);
+        createSwitch(s3vl2, "S3VL2_BBS2_LD1_DISCONNECTOR", SwitchKind.DISCONNECTOR, false, 1, 33);
+        createSwitch(s3vl2, "S3VL2_BBS_LD1_BREAKER", SwitchKind.BREAKER, false, 33, 34);
+        createLoad(s3vl2, "LOAD1_S3VL2", 34);
+        createSwitch(s3vl2, "S3VL2_BBS1_LD2_DISCONNECTOR", SwitchKind.DISCONNECTOR, true, 0, 35);
+        createSwitch(s3vl2, "S3VL2_BBS2_LD2_DISCONNECTOR", SwitchKind.DISCONNECTOR, false, 1, 35);
+        createSwitch(s3vl2, "S3VL2_BBS_LD2_BREAKER", SwitchKind.BREAKER, false, 35, 36);
+        createLoad(s3vl2, "LOAD2_S3VL2", 36);
+        // add three windings transformer to S3
+        VoltageLevel s3vl1 = network.getVoltageLevel("S3VL1");
+        createSwitch(s3vl1, "S3VL1_3WT5_BREAKER", SwitchKind.BREAKER, false, 0, 28);
+        createSwitch(s3vl2, "S3VL2_3WT5_BREAKER", SwitchKind.BREAKER, false, 0, 29);
+        createSwitch(s3vl3, "S3VL3_3WT5_BREAKER", SwitchKind.BREAKER, false, 0, 30);
+        ThreeWindingsTransformerAdder threeWindingsTransformerAdder = s3.newThreeWindingsTransformer()
+                .setId("THREEWT_S3")
+                .setRatedU0(225);
+        threeWindingsTransformerAdder.newLeg1()
+                .setNode(28)
+                .setR(0.001)
+                .setX(0.000001)
+                .setB(0)
+                .setG(0)
+                .setRatedU(400.0)
+                .setVoltageLevel("S3VL1")
+                .add();
+        threeWindingsTransformerAdder.newLeg2()
+                .setNode(29)
+                .setR(0.1)
+                .setX(0.00001)
+                .setB(0)
+                .setG(0)
+                .setRatedU(225.0)
+                .setVoltageLevel("S3VL2")
+                .add();
+        threeWindingsTransformerAdder.newLeg3()
+                .setNode(30)
+                .setR(0.01)
+                .setX(0.0001)
+                .setB(0)
+                .setG(0)
+                .setRatedU(225)
+                .setVoltageLevel("S3VL3")
+                .add();
+        threeWindingsTransformerAdder.add();
+        // add line between S3 and S5
+        createSwitch(s3vl3, "S3VL3_BBS_LINES3S5_DISCONNECTOR", SwitchKind.DISCONNECTOR, false, 1, 37);
+        createSwitch(s3vl3, "S3VL3_LINES3S5_BREAKER", SwitchKind.BREAKER, false, 37, 38);
+        createSwitch(s5vl1, "S5VL1_BBS_LINES3S5_DISCONNECTOR", SwitchKind.DISCONNECTOR, false, 0, 39);
+        createSwitch(s5vl1, "S5VL1_LINES3S5_BREAKER", SwitchKind.BREAKER, false, 39, 40);
+        createLine(network, "LINE_S3S5", "S3VL3", "S5VL1", 38, 40);
+        // add line between S3 and S3
+        createSwitch(s3vl2, "S3VL2_BBS_LINES3S3_BBS1_DISCONNECTOR", SwitchKind.DISCONNECTOR, false, 0, 41);
+        createSwitch(s3vl2, "S3VL2_LINES3S3_BBS1_BREAKER", SwitchKind.BREAKER, false, 41, 42);
+        createSwitch(s3vl2, "S3VL2_BBS_LINES3S3_BBS2_DISCONNECTOR", SwitchKind.DISCONNECTOR, false, 1, 43);
+        createSwitch(s3vl2, "S3VL2_LINES3S3_BBS2_BREAKER", SwitchKind.BREAKER, false, 43, 44);
+        createLine(network, "LINE_S3S3", "S3VL2", "S3VL2", 42, 44);
+        // set angle and V in buses
+        network.getBusbarSection("S3VL2_BBS1").getTerminal().getBusView().getBus()
+                .setV(224.6139)
+                .setAngle(2.2822);
+        network.getBusbarSection("S3VL2_BBS2").getTerminal().getBusView().getBus()
+                .setV(224.6139)
+                .setAngle(2.2822);
+        network.getBusbarSection("S3VL3_BBS1").getTerminal().getBusView().getBus()
+                .setV(224.6139)
+                .setAngle(2.2822);
+        network.getBusbarSection("S3VL3_BBS2").getTerminal().getBusView().getBus()
+                .setV(224.6139)
+                .setAngle(2.2822);
+        network.getBusbarSection("S5VL1_BBS1").getTerminal().getBusView().getBus()
+                .setV(224.6139)
+                .setAngle(2.2822);
+
+        NetworkAreaDiagram.draw(network, demoResourcesDirectory.resolve("nad-four-substations-injections.svg"),
+                getNadParametersWithInjectionsAdded(),
+                VoltageLevelFilter.NO_FILTER);
+    }
+
+    private static VoltageLevel createVoltageLevel(Substation s, String id) {
+        return s.newVoltageLevel()
+                .setId(id)
+                .setNominalV(225.0)
+                .setLowVoltageLimit(220.0)
+                .setHighVoltageLimit(240.0)
+                .setTopologyKind(TopologyKind.NODE_BREAKER)
+                .add();
+    }
+
+    private static void createBusbar(VoltageLevel vl, String id, int node) {
+        vl.getNodeBreakerView().newBusbarSection()
+                .setId(id)
+                .setName(id)
+                .setNode(node)
+                .add();
+    }
+
+    private static void createSwitch(VoltageLevel vl, String id, SwitchKind kind, boolean open, int node1, int node2) {
+        vl.getNodeBreakerView().newSwitch()
+                .setId(id)
+                .setName(id)
+                .setKind(kind)
+                .setRetained(kind.equals(SwitchKind.BREAKER))
+                .setOpen(open)
+                .setFictitious(false)
+                .setNode1(node1)
+                .setNode2(node2)
+                .add();
+    }
+
+    private static void createLoad(VoltageLevel vl, String id, int node) {
+        Load load = vl.newLoad()
+                .setId(id)
+                .setLoadType(LoadType.UNDEFINED)
+                .setP0(80)
+                .setQ0(10)
+                .setNode(node)
+                .add();
+        load.getTerminal().setP(80.0).setQ(10.0);
+    }
+
+    private static void createLine(Network network, String id, String vl1, String vl2, int node1, int node2) {
+        Line line = network.newLine()
+                .setId(id)
+                .setR(0.009999999)
+                .setX(13.100000024)
+                .setG1(0.0)
+                .setB1(0.0)
+                .setG2(0.0)
+                .setB2(0.0)
+                .setNode1(node1)
+                .setVoltageLevel1(vl1)
+                .setNode2(node2)
+                .setVoltageLevel2(vl2)
+                .add();
+        line.getTerminal1().setP(240.0036).setQ(2.1751);
+        line.getTerminal2().setP(-240.0).setQ(2.5415);
+        line.getOrCreateSelectedOperationalLimitsGroup1().newCurrentLimits()
+                .setPermanentLimit(931.0)
+                .add();
+        line.getOrCreateSelectedOperationalLimitsGroup2().newCurrentLimits()
+                .setPermanentLimit(931.0)
+                .beginTemporaryLimit()
+                .setName("IST")
+                .setValue(1640.0)
+                .setFictitious(true)
+                .setAcceptableDuration(Integer.MAX_VALUE)
+                .endTemporaryLimit()
+                .beginTemporaryLimit()
+                .setName("LD71")
+                .setValue(Double.MAX_VALUE)
+                .setAcceptableDuration(60)
+                .endTemporaryLimit()
+                .add();
     }
 }
