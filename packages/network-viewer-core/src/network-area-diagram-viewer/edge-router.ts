@@ -24,7 +24,7 @@ export class EdgeRouter {
     edgeSideLabelData: Record<string, [LabelData, LabelData]> = {};
     edgeMiddleData: Record<string, [Point, number]> = {};
     edgeMiddleLabelData: Record<string, LabelData> = {};
-    threeWTEdgePoints: Record<string, [Point, Point]> = {};
+    threeWTEdgeData: Record<string, [Point, Point, number]> = {};
     injectionData: Record<string, [Point, Point, Point, number, number]> = {};
     injectionLabelData: Record<string, LabelData> = {};
     nodeAngles: Record<string, number[]> = {};
@@ -97,7 +97,19 @@ export class EdgeRouter {
     }
 
     public getThreeWTEdgePoints(edgeId: string): Point[] | undefined {
-        return this.threeWTEdgePoints[edgeId];
+        const threeWTEdgeData = this.threeWTEdgeData[edgeId];
+        if (threeWTEdgeData === undefined) {
+            return undefined;
+        }
+        return [threeWTEdgeData[0], threeWTEdgeData[1]];
+    }
+
+    public getThreeWTEdgeAngle(edgeId: string): number | undefined {
+        const threeWTEdgeData = this.threeWTEdgeData[edgeId];
+        if (threeWTEdgeData === undefined) {
+            return undefined;
+        }
+        return threeWTEdgeData[2];
     }
 
     public getInjectionEdgePoints(injectionId: string): Point[] | undefined {
@@ -139,8 +151,8 @@ export class EdgeRouter {
     private init() {
         const edgeGroups = this.groupEdges();
         this.storeGroupedEdges(edgeGroups.groupedEdges);
-        this.storeLoopEdges(edgeGroups.loopEdges);
         this.storeThreeWtEdges(edgeGroups.threeWtEdges);
+        this.storeLoopEdges(edgeGroups.loopEdges);
         this.storeInjections();
     }
 
@@ -405,6 +417,11 @@ export class EdgeRouter {
             return;
         }
         this.edgePoints[edge.svgId] = [halfEdges[0].edgePoints, halfEdges[1].edgePoints];
+        if (halfEdges[0].edgePoints.length > 1) {
+            const nodeAngles: number[] = this.nodeAngles[edge.node1] ?? [];
+            nodeAngles.push(DiagramUtils.getAngle(halfEdges[0].edgePoints[0], halfEdges[0].edgePoints[1]));
+            this.nodeAngles[edge.node1] = nodeAngles;
+        }
         this.storeEdgeInfos(edge, halfEdges);
     }
 
@@ -484,7 +501,11 @@ export class EdgeRouter {
         );
         const anchorAngle = leadingAngle + (index * 2 * Math.PI) / 3;
         const threeWtAnchor: Point = DiagramUtils.shiftRhoTheta(pointTwt, dNodeToAnchor, anchorAngle);
-        this.threeWTEdgePoints[edge.svgId] = [edgeStart, threeWtAnchor];
+        const threeWTAngle = DiagramUtils.getAngle(edgeStart, threeWtAnchor);
+        this.threeWTEdgeData[edge.svgId] = [edgeStart, threeWtAnchor, threeWTAngle];
+        const nodeAngles: number[] = this.nodeAngles[edge.node1] ?? [];
+        nodeAngles.push(threeWTAngle);
+        this.nodeAngles[edge.node1] = nodeAngles;
     }
 
     private storeInjections() {

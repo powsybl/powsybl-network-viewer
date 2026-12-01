@@ -278,7 +278,9 @@ export class SvgWriter {
     ) {
         busEdges.forEach((edge) => {
             let angle: number | undefined = undefined;
-            if (edge.node1 == edge.node2) {
+            if (MetadataUtils.isThreeWTEdge(edge)) {
+                angle = this.edgeRouter?.getThreeWTEdgeAngle(edge.svgId);
+            } else if (edge.node1 == edge.node2) {
                 if (busNode.svgId == edge.busNode1) {
                     angle = this.edgeRouter?.getEdgeAngle(edge.svgId, '1');
                 } else if (busNode.svgId == edge.busNode2) {

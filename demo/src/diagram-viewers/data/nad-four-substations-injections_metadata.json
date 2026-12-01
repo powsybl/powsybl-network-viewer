@@ -102,19 +102,59 @@
     "legend" : "400.0 kV / 0.0°",
     "classes" : [ "nad-bus-0" ]
   }, {
-    "svgId" : "49",
+    "svgId" : "51",
+    "equipmentId" : "S3VL2_1",
+    "nbNeighbours" : 1,
+    "index" : 0,
+    "vlNode" : "43",
+    "legend" : "224.6 kV / 2.3°",
+    "classes" : [ "nad-bus-1" ]
+  }, {
+    "svgId" : "50",
+    "equipmentId" : "S3VL2_0",
+    "nbNeighbours" : 1,
+    "index" : 1,
+    "vlNode" : "43",
+    "legend" : "224.6 kV / 2.3°",
+    "classes" : [ "nad-bus-0" ]
+  }, {
+    "svgId" : "55",
+    "equipmentId" : "S3VL3_0",
+    "nbNeighbours" : 1,
+    "index" : 0,
+    "vlNode" : "52",
+    "legend" : "224.6 kV / 2.3°",
+    "classes" : [ "nad-bus-0" ]
+  }, {
+    "svgId" : "56",
+    "equipmentId" : "S3VL3_1",
+    "nbNeighbours" : 1,
+    "index" : 1,
+    "vlNode" : "52",
+    "legend" : "224.6 kV / 2.3°",
+    "classes" : [ "nad-bus-1" ]
+  }, {
+    "svgId" : "63",
     "equipmentId" : "S4VL1_0",
     "nbNeighbours" : 0,
     "index" : 0,
-    "vlNode" : "43",
+    "vlNode" : "57",
     "legend" : "400.0 kV / -1.1°",
+    "classes" : [ "nad-bus-0" ]
+  }, {
+    "svgId" : "67",
+    "equipmentId" : "S5VL1_0",
+    "nbNeighbours" : 0,
+    "index" : 0,
+    "vlNode" : "64",
+    "legend" : "224.6 kV / 2.3°",
     "classes" : [ "nad-bus-0" ]
   } ],
   "nodes" : [ {
     "svgId" : "0",
     "equipmentId" : "S1VL1",
-    "x" : -220.4,
-    "y" : -515.14,
+    "x" : -411.18,
+    "y" : -870.87,
     "legendSvgId" : "1",
     "legendEdgeSvgId" : "2",
     "legendHeader" : [ "S1VL1" ],
@@ -122,8 +162,8 @@
   }, {
     "svgId" : "8",
     "equipmentId" : "S1VL2",
-    "x" : -152.34,
-    "y" : -133.8,
+    "x" : -247.03,
+    "y" : -504.47,
     "legendSvgId" : "9",
     "legendEdgeSvgId" : "10",
     "legendHeader" : [ "S1VL2" ],
@@ -131,8 +171,8 @@
   }, {
     "svgId" : "29",
     "equipmentId" : "S2VL1",
-    "x" : -162.93,
-    "y" : 231.51,
+    "x" : -358.54,
+    "y" : -174.31,
     "legendSvgId" : "30",
     "legendEdgeSvgId" : "31",
     "legendHeader" : [ "S2VL1" ],
@@ -140,21 +180,54 @@
   }, {
     "svgId" : "35",
     "equipmentId" : "S3VL1",
-    "x" : 171.13,
-    "y" : 91.69,
+    "x" : 55.36,
+    "y" : -153.28,
     "legendSvgId" : "36",
     "legendEdgeSvgId" : "37",
     "legendHeader" : [ "S3VL1" ],
     "classes" : [ "nad-vl300to500" ]
   }, {
     "svgId" : "43",
-    "equipmentId" : "S4VL1",
-    "x" : 497.34,
-    "y" : 302.31,
+    "equipmentId" : "S3VL2",
+    "x" : 492.77,
+    "y" : 834.35,
     "legendSvgId" : "44",
     "legendEdgeSvgId" : "45",
+    "legendHeader" : [ "S3VL2" ],
+    "classes" : [ "nad-vl180to300" ]
+  }, {
+    "svgId" : "52",
+    "equipmentId" : "S3VL3",
+    "x" : 29.56,
+    "y" : 364.88,
+    "legendSvgId" : "53",
+    "legendEdgeSvgId" : "54",
+    "legendHeader" : [ "S3VL3" ],
+    "classes" : [ "nad-vl180to300" ]
+  }, {
+    "svgId" : "57",
+    "equipmentId" : "S4VL1",
+    "x" : 425.11,
+    "y" : -424.45,
+    "legendSvgId" : "58",
+    "legendEdgeSvgId" : "59",
     "legendHeader" : [ "S4VL1" ],
     "classes" : [ "nad-vl300to500" ]
+  }, {
+    "svgId" : "64",
+    "equipmentId" : "S5VL1",
+    "x" : 471.23,
+    "y" : 163.79,
+    "legendSvgId" : "65",
+    "legendEdgeSvgId" : "66",
+    "legendHeader" : [ "S5VL1" ],
+    "classes" : [ "nad-vl180to300" ]
+  }, {
+    "svgId" : "83",
+    "equipmentId" : "THREEWT_S3",
+    "x" : 287.3,
+    "y" : 471.68,
+    "type" : "THREEWT"
   } ],
   "injections" : [ {
     "svgId" : "3",
@@ -315,25 +388,49 @@
     }
   }, {
     "svgId" : "46",
-    "equipmentId" : "LD6",
+    "equipmentId" : "LOAD1_S3VL2",
     "componentType" : "LOAD",
-    "busNodeId" : "49",
+    "busNodeId" : "51",
     "vlNodeId" : "43",
     "edgeInfo" : {
       "svgId" : "47",
       "infoTypeB" : "ActivePower",
       "direction" : "OUT",
-      "labelB" : "240"
+      "labelB" : "80"
     }
   }, {
     "svgId" : "48",
+    "equipmentId" : "LOAD2_S3VL2",
+    "componentType" : "LOAD",
+    "busNodeId" : "51",
+    "vlNodeId" : "43",
+    "edgeInfo" : {
+      "svgId" : "49",
+      "infoTypeB" : "ActivePower",
+      "direction" : "OUT",
+      "labelB" : "80"
+    }
+  }, {
+    "svgId" : "60",
+    "equipmentId" : "LD6",
+    "componentType" : "LOAD",
+    "busNodeId" : "63",
+    "vlNodeId" : "57",
+    "edgeInfo" : {
+      "svgId" : "61",
+      "infoTypeB" : "ActivePower",
+      "direction" : "OUT",
+      "labelB" : "240"
+    }
+  }, {
+    "svgId" : "62",
     "equipmentId" : "SVC",
     "componentType" : "STATIC_VAR_COMPENSATOR",
-    "busNodeId" : "49",
-    "vlNodeId" : "43"
+    "busNodeId" : "63",
+    "vlNodeId" : "57"
   } ],
   "edges" : [ {
-    "svgId" : "50",
+    "svgId" : "68",
     "equipmentId" : "TWT",
     "node1" : "0",
     "node2" : "8",
@@ -341,13 +438,13 @@
     "busNode2" : "27",
     "type" : "PstEdge",
     "edgeInfo1" : {
-      "svgId" : "51",
+      "svgId" : "69",
       "infoTypeB" : "ActivePower",
       "direction" : "IN",
       "labelB" : "-80"
     },
     "edgeInfo2" : {
-      "svgId" : "52",
+      "svgId" : "70",
       "infoTypeB" : "ActivePower",
       "direction" : "OUT",
       "labelB" : "80"
@@ -355,7 +452,7 @@
     "classes1" : [ "nad-vl180to300" ],
     "classes2" : [ "nad-vl300to500" ]
   }, {
-    "svgId" : "53",
+    "svgId" : "71",
     "equipmentId" : "HVDC2",
     "node1" : "8",
     "node2" : "35",
@@ -363,13 +460,13 @@
     "busNode2" : "42",
     "type" : "HvdcLineLccEdge",
     "edgeInfo1" : {
-      "svgId" : "54",
+      "svgId" : "72",
       "infoTypeB" : "ActivePower",
       "direction" : "OUT",
       "labelB" : "81"
     },
     "edgeInfo2" : {
-      "svgId" : "55",
+      "svgId" : "73",
       "infoTypeB" : "ActivePower",
       "direction" : "IN",
       "labelB" : "-79"
@@ -377,7 +474,7 @@
     "classes1" : [ "nad-vl300to500" ],
     "classes2" : [ "nad-vl300to500" ]
   }, {
-    "svgId" : "56",
+    "svgId" : "74",
     "equipmentId" : "HVDC1",
     "node1" : "8",
     "node2" : "29",
@@ -385,13 +482,13 @@
     "busNode2" : "34",
     "type" : "HvdcLineVscEdge",
     "edgeInfo1" : {
-      "svgId" : "57",
+      "svgId" : "75",
       "infoTypeB" : "ActivePower",
       "direction" : "OUT",
       "labelB" : "10"
     },
     "edgeInfo2" : {
-      "svgId" : "58",
+      "svgId" : "76",
       "infoTypeB" : "ActivePower",
       "direction" : "IN",
       "labelB" : "-10"
@@ -399,7 +496,7 @@
     "classes1" : [ "nad-vl300to500" ],
     "classes2" : [ "nad-vl300to500" ]
   }, {
-    "svgId" : "59",
+    "svgId" : "77",
     "equipmentId" : "LINE_S2S3",
     "node1" : "29",
     "node2" : "35",
@@ -407,13 +504,13 @@
     "busNode2" : "42",
     "type" : "LineEdge",
     "edgeInfo1" : {
-      "svgId" : "60",
+      "svgId" : "78",
       "infoTypeB" : "ActivePower",
       "direction" : "OUT",
       "labelB" : "110"
     },
     "edgeInfo2" : {
-      "svgId" : "61",
+      "svgId" : "79",
       "infoTypeB" : "ActivePower",
       "direction" : "IN",
       "labelB" : "-110"
@@ -421,27 +518,101 @@
     "classes1" : [ "nad-vl300to500" ],
     "classes2" : [ "nad-vl300to500" ]
   }, {
-    "svgId" : "62",
+    "svgId" : "80",
     "equipmentId" : "LINE_S3S4",
     "node1" : "35",
-    "node2" : "43",
+    "node2" : "57",
     "busNode1" : "42",
-    "busNode2" : "49",
+    "busNode2" : "63",
     "type" : "LineEdge",
     "edgeInfo1" : {
-      "svgId" : "63",
+      "svgId" : "81",
       "infoTypeB" : "ActivePower",
       "direction" : "OUT",
       "labelB" : "240"
     },
     "edgeInfo2" : {
-      "svgId" : "64",
+      "svgId" : "82",
       "infoTypeB" : "ActivePower",
       "direction" : "IN",
       "labelB" : "-240"
     },
     "classes1" : [ "nad-vl300to500" ],
     "classes2" : [ "nad-vl300to500" ]
+  }, {
+    "svgId" : "87",
+    "equipmentId" : "LINE_S3S3",
+    "node1" : "43",
+    "node2" : "43",
+    "busNode1" : "50",
+    "busNode2" : "51",
+    "type" : "LineEdge",
+    "edgeInfo1" : {
+      "svgId" : "88",
+      "infoTypeB" : "ActivePower",
+      "direction" : "OUT",
+      "labelB" : "240"
+    },
+    "edgeInfo2" : {
+      "svgId" : "89",
+      "infoTypeB" : "ActivePower",
+      "direction" : "IN",
+      "labelB" : "-240"
+    },
+    "classes1" : [ "nad-vl180to300" ],
+    "classes2" : [ "nad-vl180to300" ]
+  }, {
+    "svgId" : "90",
+    "equipmentId" : "LINE_S3S5",
+    "node1" : "52",
+    "node2" : "64",
+    "busNode1" : "56",
+    "busNode2" : "67",
+    "type" : "LineEdge",
+    "edgeInfo1" : {
+      "svgId" : "91",
+      "infoTypeB" : "ActivePower",
+      "direction" : "OUT",
+      "labelB" : "240"
+    },
+    "edgeInfo2" : {
+      "svgId" : "92",
+      "infoTypeB" : "ActivePower",
+      "direction" : "IN",
+      "labelB" : "-240"
+    },
+    "classes1" : [ "nad-vl180to300" ],
+    "classes2" : [ "nad-vl180to300" ]
+  }, {
+    "svgId" : "84",
+    "equipmentId" : "THREEWT_S3",
+    "node1" : "35",
+    "node2" : "83",
+    "busNode1" : "42",
+    "busNode2" : "83",
+    "type" : "ThreeWtEdge",
+    "side" : "ONE",
+    "classes1" : [ "nad-vl300to500" ]
+  }, {
+    "svgId" : "85",
+    "equipmentId" : "THREEWT_S3",
+    "node1" : "43",
+    "node2" : "83",
+    "busNode1" : "50",
+    "busNode2" : "83",
+    "type" : "ThreeWtEdge",
+    "side" : "TWO",
+    "classes1" : [ "nad-vl180to300" ]
+  }, {
+    "svgId" : "86",
+    "equipmentId" : "THREEWT_S3",
+    "node1" : "52",
+    "node2" : "83",
+    "busNode1" : "55",
+    "busNode2" : "83",
+    "type" : "ThreeWtEdge",
+    "side" : "THREE",
+    "classes1" : [ "nad-vl180to300" ]
   } ],
   "textNodes" : [ {
     "svgId" : "1",
@@ -477,8 +648,32 @@
     "connectionShiftY" : -15.0
   }, {
     "svgId" : "44",
-    "equipmentId" : "S4VL1",
+    "equipmentId" : "S3VL2",
     "vlNode" : "43",
+    "shiftX" : 100.0,
+    "shiftY" : -40.0,
+    "connectionShiftX" : 100.0,
+    "connectionShiftY" : -15.0
+  }, {
+    "svgId" : "53",
+    "equipmentId" : "S3VL3",
+    "vlNode" : "52",
+    "shiftX" : 100.0,
+    "shiftY" : -40.0,
+    "connectionShiftX" : 100.0,
+    "connectionShiftY" : -15.0
+  }, {
+    "svgId" : "58",
+    "equipmentId" : "S4VL1",
+    "vlNode" : "57",
+    "shiftX" : 100.0,
+    "shiftY" : -40.0,
+    "connectionShiftX" : 100.0,
+    "connectionShiftY" : -15.0
+  }, {
+    "svgId" : "65",
+    "equipmentId" : "S5VL1",
+    "vlNode" : "64",
     "shiftX" : 100.0,
     "shiftY" : -40.0,
     "connectionShiftX" : 100.0,
