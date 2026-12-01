@@ -130,6 +130,21 @@ const addNadToDemo = () => {
             );
         });
 
+    fetch(NadSvgExample)
+        .then((response) => response.text())
+        .then((svgContent) => {
+            const nadViewerParametersOptions: NadViewerParametersOptions = {
+                enableDragInteraction: false,
+                onToggleHoverCallback: handleToggleNadHover,
+            };
+            new NetworkAreaDiagramViewer(
+                document.getElementById('svg-container-nad-hover-only')!,
+                svgContent,
+                NadSvgExampleMeta,
+                nadViewerParametersOptions
+            );
+        });
+
     fetch(NadSvgMultibusVLNodesExample)
         .then((response) => response.text())
         .then((svgContent) => {

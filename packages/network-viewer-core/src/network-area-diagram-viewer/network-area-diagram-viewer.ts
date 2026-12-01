@@ -387,6 +387,8 @@ export class NetworkAreaDiagramViewer {
                     this.onMouseLeftDown(e as MouseEvent);
                 }
             });
+        }
+        if ((this.hasNodeInteraction() || this.onToggleHoverCallback != null) && hasMetadata) {
             this.svgDraw.on('mousemove', (e: Event) => {
                 this.onMouseMove(e as MouseEvent);
             });
