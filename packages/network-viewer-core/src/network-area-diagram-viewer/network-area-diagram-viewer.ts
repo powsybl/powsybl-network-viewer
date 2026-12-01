@@ -842,12 +842,51 @@ export class NetworkAreaDiagramViewer {
     }
 
     private onHover(mouseEvent: MouseEvent) {
-        const hoverableElem = SvgUtils.getHoverableFrom(mouseEvent.target as SVGElement);
+        const hoverableElem = SvgUtils.getHoverableFrom(this.getMouseEventTarget(mouseEvent));
         if (!hoverableElem) {
             return;
         }
         this.hoveredElement = hoverableElem;
         this.hoveredElementPosition = this.getMousePosition(mouseEvent);
+        // priorize grab when this.enableDragInteraction && draggable,
+        // then pointer if selectable,
+        // then context-menu if context menu callbacks are available and drag interaction is disabled
+        // and finally default cursor
+        if (this.cursorOverlayRect == null) {
+            if (this.enableDragInteraction && SvgUtils.getDraggableFrom(this.hoveredElement) !== undefined) {
+                this.attachCursorOverlay('grab');
+            } else if (
+                this.onSelectNodeCallback != null &&
+                SvgUtils.getSelectableFrom(this.hoveredElement) !== undefined
+            ) {
+                this.attachCursorOverlay('pointer');
+            } else if (!this.enableDragInteraction && (this.onToggleHoverCallback || this.onRightClickCallback)) {
+                this.attachCursorOverlay('context-menu');
+            }
+        }
+    }
+
+    private getMouseEventTarget(mouseEvent: MouseEvent): SVGElement {
+        const target = mouseEvent.target as SVGElement;
+        const overlay = this.cursorOverlayRect;
+        if (target !== overlay || !overlay) {
+            return target; // then it's an SVG element
+        }
+
+        const pointerEvents = overlay.style.pointerEvents;
+        overlay.style.pointerEvents = 'none';
+        try {
+            // avoid the cursor overlay by searching in the svg with
+            // the mouse position
+            return (
+                (this.svgDiv.ownerDocument.elementFromPoint(
+                    mouseEvent.clientX,
+                    mouseEvent.clientY
+                ) as SVGElement | null) ?? target
+            );
+        } finally {
+            overlay.style.pointerEvents = pointerEvents;
+        }
     }
 
     private handleHoverCallBack(mouseEvent: MouseEvent) {
@@ -858,7 +897,7 @@ export class NetworkAreaDiagramViewer {
         const mousePosition = this.getMousePosition(mouseEvent);
 
         // Check if we are over the hovered object
-        const hoverableElem = SvgUtils.getHoverableFrom(mouseEvent.target as SVGElement);
+        const hoverableElem = SvgUtils.getHoverableFrom(this.getMouseEventTarget(mouseEvent));
         if (hoverableElem && hoverableElem === this.hoveredElement) {
             // We are still over the hoveredElement, we update the mouse position
             this.hoveredElementPosition = mousePosition;
@@ -878,6 +917,7 @@ export class NetworkAreaDiagramViewer {
             this.resetHoverCallback();
             this.hoveredElement = null;
             this.hideEdgePreviewPoints();
+            this.detachCursorOverlay();
         }
     }
 
