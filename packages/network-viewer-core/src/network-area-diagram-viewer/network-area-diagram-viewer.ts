@@ -869,6 +869,8 @@ export class NetworkAreaDiagramViewer {
                 this.handleHighlightableElementHover(this.hoveredElement, mousePosition);
             } else if (SvgUtils.isInjection(this.hoveredElement)) {
                 this.handleInjectionHover(this.hoveredElement, mousePosition);
+            } else if (SvgUtils.getElementType(this.hoveredElement) === ElementType.THREE_WINDINGS_TRANSFORMER) {
+                this.handleThreeWindingsTransformerHover(this.hoveredElement, mousePosition);
             } else {
                 this.handleEdgeHover(this.hoveredElement, mousePosition);
             }
@@ -2781,9 +2783,23 @@ export class NetworkAreaDiagramViewer {
         }
     }
 
+    private handleThreeWindingsTransformerHover(element: SVGElement, mousePosition: Point): void {
+        const node = this.diagramMetadata?.nodes.find((node) => node.svgId === element.id);
+        if (node) {
+            element.classList.add('nad-3wt-node-highlight');
+            this.debounceToggleHoverCallback(
+                true,
+                mousePosition,
+                node.equipmentId,
+                ElementType[ElementType.THREE_WINDINGS_TRANSFORMER]
+            );
+        }
+    }
+
     private handleEdgeHover(element: SVGElement, mousePosition: Point): void {
         const edge = this.diagramMetadata?.edges.find((edge) => edge.svgId === element.id);
         if (edge) {
+            element.classList.add('nad-edge-highlight');
             const equipmentId = edge.equipmentId ?? '';
             const edgeType = MetadataUtils.getStringEdgeType(edge) ?? '';
             this.debounceToggleHoverCallback(true, mousePosition, equipmentId, edgeType);
@@ -2827,11 +2843,19 @@ export class NetworkAreaDiagramViewer {
     private clearHighlights() {
         const highlightedBusElements = this.svgDiv.querySelectorAll('.nad-busnode-highlight');
         const highlightedTextElements = this.svgDiv.querySelectorAll('.nad-textnode-highlight');
+        const highlightedEdgeElements = this.svgDiv.querySelectorAll('.nad-edge-highlight');
+        const highlighted3wtNodeElements = this.svgDiv.querySelectorAll('.nad-3wt-node-highlight');
         highlightedBusElements.forEach((element) => {
             element.classList.remove('nad-busnode-highlight');
         });
         highlightedTextElements.forEach((element) => {
             element.classList.remove('nad-textnode-highlight');
+        });
+        highlightedEdgeElements.forEach((element) => {
+            element.classList.remove('nad-edge-highlight');
+        });
+        highlighted3wtNodeElements.forEach((element) => {
+            element.classList.remove('nad-3wt-node-highlight');
         });
     }
 
