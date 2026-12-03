@@ -49,6 +49,42 @@ describe('Test network-area-diagram-viewer', () => {
         expect(nad.getSvgContent()).toBe('');
     });
 
+    test('hovering a three-winding transformer node highlights its windings and clears the highlight on leave', () => {
+        const svgDiv = document.createElement('div');
+        svgDiv.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg"><g class="nad-3wt-nodes">
+            <g id="transformer"><circle class="nad-winding"/><circle class="nad-winding"/></g>
+        </g></svg>`;
+        const callback = Object.assign(vi.fn(), { cancel: vi.fn() });
+        const toggleHover = vi.fn();
+        const hidePreview = vi.fn();
+        const position = new Point(10, 20);
+        const getMousePosition = vi.fn().mockReturnValue(position);
+        const nad: NetworkAreaDiagramViewer = Object.assign(Object.create(NetworkAreaDiagramViewer.prototype), {
+            svgDiv,
+            diagramMetadata: { nodes: [{ svgId: 'transformer', equipmentId: 't3wt', type: 'THREEWT' }], edges: [] },
+            hoverPositionPrecision: 0,
+            getMousePosition,
+            debounceToggleHoverCallback: callback,
+            onToggleHoverCallback: toggleHover,
+            hideEdgePreviewPoints: hidePreview,
+        });
+        const transformer = svgDiv.querySelector<SVGElement>('#transformer')!;
+        const winding = svgDiv.querySelector<SVGElement>('.nad-winding')!;
+        svgDiv.addEventListener('mouseover', (event) => nad['onHover'](event));
+        svgDiv.addEventListener('mousemove', (event) => nad['handleHoverCallBack'](event));
+        winding.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+        winding.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+
+        expect(transformer.classList.contains('nad-3wt-node-highlight')).toBe(true);
+        expect(callback).toHaveBeenCalledWith(true, position, 't3wt', 'THREE_WINDINGS_TRANSFORMER');
+
+        getMousePosition.mockReturnValue(new Point(30, 40));
+        svgDiv.dispatchEvent(new MouseEvent('mousemove'));
+        expect(transformer.classList.contains('nad-3wt-node-highlight')).toBe(false);
+        expect(callback.cancel).toHaveBeenCalled();
+        expect(toggleHover).toHaveBeenCalledWith(false, null, '', '');
+    });
+
     test('bus legend should not be generated when empty', () => {
         const nadViewer: NetworkAreaDiagramViewer = new NetworkAreaDiagramViewer(container, '', null, null);
         const textNode: TextNodeMetadata = {
@@ -77,6 +113,64 @@ describe('Test network-area-diagram-viewer', () => {
         expect(buses.length).toEqual(1); // only one Bus legend displayed since is not empty
         expect(buses[0]?.textContent).toEqual('400 kV');
     });
+
+    test.each([
+        ['nad-branch-edges', 'LineEdge', 'LINE'],
+        ['nad-3wt-edges', 'ThreeWtEdge', 'THREE_WINDINGS_TRANSFORMER'],
+    ])(
+        'hovering an edge in %s highlights it without changing callbacks or bending previews',
+        (sectionClass, type, expectedType) => {
+            const svgDiv = document.createElement('div');
+            svgDiv.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg"><g class="${sectionClass}">
+                <g id="edge"><polyline class="nad-edge-path"/></g>
+            </g></svg>`;
+            const edge: EdgeMetadata = {
+                svgId: 'edge',
+                equipmentId: 'equipment',
+                node1: 'node1',
+                node2: 'node2',
+                busNode1: 'bus1',
+                busNode2: 'bus2',
+                type,
+            };
+            const callback = Object.assign(vi.fn(), { cancel: vi.fn() });
+            const showPreview = vi.fn();
+            const hidePreview = vi.fn();
+            const position = new Point(10, 20);
+            const getMousePosition = vi.fn().mockReturnValue(position);
+            const nad: NetworkAreaDiagramViewer = Object.assign(Object.create(NetworkAreaDiagramViewer.prototype), {
+                svgDiv,
+                diagramMetadata: { edges: [edge] },
+                hoverPositionPrecision: 0,
+                getMousePosition,
+                debounceToggleHoverCallback: callback,
+                bendLines: true,
+                bendableLines: type === 'LineEdge' ? ['edge'] : [],
+                showEdgePreviewPoints: showPreview,
+                hideEdgePreviewPoints: hidePreview,
+            });
+            const edgeElement = svgDiv.querySelector<SVGElement>('#edge')!;
+            const path = svgDiv.querySelector<SVGElement>('.nad-edge-path')!;
+            svgDiv.addEventListener('mouseover', (event) => nad['onHover'](event));
+            svgDiv.addEventListener('mousemove', (event) => nad['handleHoverCallBack'](event));
+            path.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+            path.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+
+            expect(edgeElement.classList.contains('nad-edge-highlight')).toBe(true);
+            expect(callback).toHaveBeenCalledWith(true, position, 'equipment', expectedType);
+            if (type === 'LineEdge') {
+                expect(showPreview).toHaveBeenCalledWith(edge);
+            } else {
+                expect(showPreview).not.toHaveBeenCalled();
+            }
+
+            getMousePosition.mockReturnValue(new Point(30, 40));
+            svgDiv.dispatchEvent(new MouseEvent('mousemove'));
+            expect(edgeElement.classList.contains('nad-edge-highlight')).toBe(false);
+            expect(hidePreview).toHaveBeenCalled();
+            expect(callback.cancel).toHaveBeenCalled();
+        }
+    );
 
     test('moveNodeToCoordinates with the same position must not change edge connections', () => {
         // Minimal SVG: extracted from nad-scada.svg: 1 VL node (id '0') and 1 3wt edge (id '16') with its polyline.
