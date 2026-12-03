@@ -75,12 +75,12 @@ describe('Test network-area-diagram-viewer', () => {
         winding.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
         winding.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
 
-        expect(transformer.classList.contains('nad-edge-highlight')).toBe(true);
+        expect(transformer.classList.contains('nad-3wt-node-highlight')).toBe(true);
         expect(callback).toHaveBeenCalledWith(true, position, 't3wt', 'THREE_WINDINGS_TRANSFORMER');
 
         getMousePosition.mockReturnValue(new Point(30, 40));
         svgDiv.dispatchEvent(new MouseEvent('mousemove'));
-        expect(transformer.classList.contains('nad-edge-highlight')).toBe(false);
+        expect(transformer.classList.contains('nad-3wt-node-highlight')).toBe(false);
         expect(callback.cancel).toHaveBeenCalled();
         expect(toggleHover).toHaveBeenCalledWith(false, null, '', '');
     });
