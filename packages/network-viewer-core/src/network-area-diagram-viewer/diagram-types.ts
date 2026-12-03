@@ -38,6 +38,7 @@ export enum ElementType {
     TEXT_NODE,
     BRANCH,
     UNKNOWN,
+    INJECTION,
 }
 
 export type ElementData = {
