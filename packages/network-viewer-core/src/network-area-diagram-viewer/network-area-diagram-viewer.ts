@@ -848,6 +848,10 @@ export class NetworkAreaDiagramViewer {
         if (!hoverableElem) {
             return;
         }
+        if (this.hoveredElement && hoverableElem !== this.hoveredElement) {
+            // Switching to another element: the previous element's tooltip, highlights and hover cursor are dropped
+            this.endHover();
+        }
         this.hoveredElement = hoverableElem;
         this.hoveredElementPosition = this.getMousePosition(mouseEvent);
         // priorize grab when this.enableDragInteraction && draggable,
@@ -905,7 +909,9 @@ export class NetworkAreaDiagramViewer {
             this.hoveredElementPosition = mousePosition;
         }
 
-        if (this.existsNearbyHoveredElement(mousePosition)) {
+        const isOverAnotherElement = hoverableElem != null && hoverableElem !== this.hoveredElement;
+
+        if (!isOverAnotherElement && this.existsNearbyHoveredElement(mousePosition)) {
             if (SvgUtils.isHighlightableElement(this.hoveredElement)) {
                 this.handleHighlightableElementHover(this.hoveredElement, mousePosition);
             } else if (SvgUtils.isInjection(this.hoveredElement)) {
@@ -915,10 +921,18 @@ export class NetworkAreaDiagramViewer {
             }
             this.isHoverCallbackUsed = true;
         } else {
-            this.clearHighlights();
-            this.resetHoverCallback();
-            this.hoveredElement = null;
-            this.hideEdgePreviewPoints();
+            this.endHover();
+        }
+    }
+
+    private endHover() {
+        this.clearHighlights();
+        this.resetHoverCallback();
+        this.hoveredElement = null;
+        this.hideEdgePreviewPoints();
+        // The pan and drag cursors are kept until the gesture ends
+        const cursor = this.cursorOverlayRect?.style.cursor;
+        if (cursor !== 'move' && cursor !== 'grabbing') {
             this.detachCursorOverlay();
         }
     }
