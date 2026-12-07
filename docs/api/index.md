@@ -4,9 +4,6 @@ TODO ... (under construction)
 
 ```{toctree}
 :maxdepth: 1
-:caption: API
-:hidden: false
-
 
 ```
 <!-- TODO toctree example (see tsDoc, compodoc-->

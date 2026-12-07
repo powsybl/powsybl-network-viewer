@@ -82,3 +82,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  docs:
+    name: Docs validation
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Build docs in strict mode
+        uses: powsybl/github-ci/powsybl-docs-check@02548c0ec52c62b582018f26f8eb13807a9af6a0
