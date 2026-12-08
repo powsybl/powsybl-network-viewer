@@ -2,7 +2,7 @@
 
 This section covers installation and package choice. For viewer usage (NAD, SLD, Network Map), see the {doc}`tutorials/index`.
 
-## Choose a package
+## Packages
 
 | Package |  Usage |
 | --- |---|
@@ -38,9 +38,21 @@ import { NetworkMap } from '@powsybl/network-viewer';
 - **Node.js** 24+ (see `.nvmrc` in the repository)
 - **Diagram inputs** for NAD/SLD: an SVG and its metadata JSON, usually produced by [powsybl-diagram](https://github.com/powsybl/powsybl-diagram)
 
-## Run the demo locally
-To explore working examples from the repository:
+## Explore examples from the repository
+
+### Library demo (local sources)
+The root `demo/` app is intended for library development. It imports viewers from local sources (not to published npm builds):
+
 ```bash
+npm install
+npm start
+```
+
+### Standalone example apps (published packages)
+Apps under `demo/examples/` installed `@powsybl/network-viewer-core` (and related
+packages) from npm, like an external project. Prefer these apps when following the tutorials: they match the install steps described there.
+```bash
+cd demo/examples/nad-sld-viewers-app
 npm install
 npm start
 ```

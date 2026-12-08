@@ -107,6 +107,5 @@ const viewer = new SingleLineDiagramViewer(
 
 ## See also
 
-- Repository demo: `demo`
-- Repository demo (example app): `../../demo/examples/nad-sld-viewers-app` (`npm run start`)
+- Repository demo (examples): `demo/examples/nad-sld-viewers-app` (`npm run start`)
 - {doc}`../getting_started`
