@@ -375,8 +375,6 @@ export class NetworkAreaDiagramViewer {
         this.innerSvg = <SVGElement>this.svgDraw.svg(this.svgContent).node.firstElementChild;
         this.innerSvg.style.overflow = 'visible';
 
-        this.textNodesSection = this.getOrCreateTextNodesSection();
-        this.textEdgesSection = this.getOrCreateTextEdgesSection();
         // Ignore nad-edge-infos from the SVG in the AdaptiveTextZoom mode at init
         // It will be fullfilled later in the updateAdaptiveEdgeInfos
         if (this.nadViewerParameters.getAdaptiveTextZoom().enabled) {
@@ -392,6 +390,12 @@ export class NetworkAreaDiagramViewer {
         } else {
             this.edgeInfosSection = this.getOrCreateEdgeInfosSection();
         }
+        this.textNodesSection = this.getOrCreateTextNodesSection();
+        this.textEdgesSection = this.getOrCreateTextEdgesSection();
+        // enforce the SVG elements order: edge infos, then text nodes, then text edges
+        // like in the original svg generation.
+        // (append moves the sections, already attached, to the end of the SVG in that order)
+        this.innerSvg.append(this.edgeInfosSection, this.textNodesSection, this.textEdgesSection);
 
         // add events
         const hasMetadata = this.diagramMetadata !== null;
