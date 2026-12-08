@@ -3,7 +3,7 @@
 TODO ... (under construction)
 
 ```{toctree}
-:maxdepth: 2
+:maxdepth: 1
 
 nad
 sld
