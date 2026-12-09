@@ -4,6 +4,11 @@ build:
   os: ubuntu-24.04
   tools:
     python: "3.12"
+    nodejs: "22"
+  jobs:
+    pre_build:
+      - npm ci
+      - npm run docs:api # Generate TypeDoc HTML for the API reference
 
 sphinx:
   configuration: docs/conf.py
