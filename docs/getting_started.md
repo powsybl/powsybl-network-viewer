@@ -4,11 +4,13 @@ This section covers installation and package choice. For viewer usage (NAD, SLD,
 
 ## Packages
 
-| Package |  Usage |
-| --- |---|
-| [![@powsybl/network-viewer-core](https://img.shields.io/npm/v/@powsybl/network-viewer-core.svg?label=%40powsybl%2Fnetwork-viewer-core)](https://www.npmjs.com/package/@powsybl/network-viewer-core){target=_blank}|   NAD / SLD only|
-| [![@powsybl/network-map-layers](https://img.shields.io/npm/v/@powsybl/network-map-layers.svg?label=%40powsybl%2Fnetwork-map-layers)](https://www.npmjs.com/package/@powsybl/network-map-layers){target=_blank}|   Deck.gl map layers|
-| [![@powsybl/network-viewer](https://img.shields.io/npm/v/@powsybl/network-viewer.svg?label=%40powsybl%2Fnetwork-viewer)](https://www.npmjs.com/package/@powsybl/network-viewer){target=_blank} |   The full React package (NAD + SLD + Network Map)|
+
+
+|Package   | Latest |  Usage |
+|---| --- |---|
+| `@powsybl/network-viewer-core`  | [![npm](https://img.shields.io/npm/v/@powsybl/network-viewer-core.svg)](https://www.npmjs.com/package/@powsybl/network-viewer-core){target=_blank}|   Core viewers (NAD + SLD)|
+| `@powsybl/network-map-layers `| [![npm](https://img.shields.io/npm/v/@powsybl/network-viewer-core.svg)](https://www.npmjs.com/package/@powsybl/network-map-layers){target=_blank}|   Deck.gl layers for map integration|
+| `@powsybl/network-viewer` | [![npm](https://img.shields.io/npm/v/@powsybl/network-viewer-core.svg)](https://www.npmjs.com/package/@powsybl/network-viewer){target=_blank}|   Full package with all viewers including NetworkMap|
 
 - Core viewers (NAD / SLD)
 ```bash
@@ -51,8 +53,7 @@ npm start
 ### Standalone example apps (published packages)
 Apps under `demo/examples/` installed `@powsybl/network-viewer-core` (and related
 packages) from npm, like an external project. Prefer these apps when following the tutorials: they match the install steps described there.
-```bash
-cd demo/examples/nad-sld-viewers-app
-npm install
-npm start
+```text
+// demo/examples/nad-sld-viewers-app
+// demo/examples/network-map-app
 ```
