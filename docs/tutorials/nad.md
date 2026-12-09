@@ -72,7 +72,5 @@ const viewer = new NetworkAreaDiagramViewer(container, svgContent, metadata, {
 });
 ```
 
-## See also
-
-- Repository demo (examples): `demo/examples/nad-sld-viewers-app` (`npm run start`)
-- {doc}`../getting_started`
+```{include} ../_includes/see_also.md
+```

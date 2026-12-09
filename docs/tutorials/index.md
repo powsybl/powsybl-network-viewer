@@ -1,7 +1,5 @@
 # Tutorials
 
-TODO ... (under construction)
-
 ```{toctree}
 :maxdepth: 1
 
