@@ -1,0 +1,18 @@
+{
+    "entryPoints": [
+        "packages/network-viewer-core/src/index.ts",
+        "packages/network-map-layers/src/index.ts",
+        "src/index.ts"
+    ],
+    "entryPointStrategy": "resolve",
+    "out": "docs/_static/api-typedoc",
+    "readme": "none",
+    "excludePrivate": true,
+    "excludeProtected": true,
+    "excludeInternal": true,
+    "excludeExternals": true,
+    "disableSources": true,
+    "validation": {
+        "notExported": false
+    }
+}
