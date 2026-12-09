@@ -4,8 +4,7 @@ Display substations and lines on a geographic map.
 
 This tutorial uses the React component `NetworkMap` from `@powsybl/network-viewer`.
 
-If you already have your own Deck.gl / MapLibre stack, you can instead use the
-low-level layers from `@powsybl/network-map-layers`
+If you already have your own Deck.gl / MapLibre stack, you can instead use the low-level layers from `@powsybl/network-map-layers`
 
 ## Packages
 
@@ -43,15 +42,17 @@ worker setup in bundlers (Vite, webpack, …). See the
 
 `main.jsx`
 
-Before rendering `NetworkMap`, make sure that the MapLibre worker was configured (required
-with Vite and other bundlers since MapLibre v6 / network-viewer **v3.9.0**):
-```javascript
-import { setWorkerUrl } from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-setWorkerUrl(workerUrl);
-```
+Before rendering `NetworkMap`, make sure that the MapLibre worker 
+was configured (required since MapLibre v6 / network-viewer **v3.9.0**):
 
+`NetworkMap` can take two inputs:
+
+1. **`mapEquipments`** — network equipment (substations, lines, ...)
+2. **`geoData`** — geographic coordinates
+
+
+### Empty map
+Render `NetworkMap` (only the base map)
 ```jsx
 import { NetworkMap } from '@powsybl/network-viewer';
 
@@ -60,7 +61,32 @@ import { NetworkMap } from '@powsybl/network-viewer';
 </div>
 ```
 
-TODO ...
+### Add network data
 
-```{include} ../_includes/see_also.md
+```tsx
+import { GeoData, MapEquipments, NetworkMap } from '@powsybl/network-viewer';
+// 1/ Equipment
+const mapEquipments = new MapEquipments();
+// updateSubstations... / updateLines ...
+// 2/ geoData : coordinates
+const geoData = new GeoData(new Map(), new Map());
+// setSubstationPositions ...
+
+// NetworkMap
+<div style={{ position: 'relative', width: '100%', height: 480 }}>
+  <NetworkMap
+    mapEquipments={mapEquipments}
+    geoData={geoData}
+    mapTheme="light"
+  />
+</div>
 ```
+
+![natwork-map](../_static/img/network-map.png)
+
+## See also
+
+- [Migration guide v3.9.0](https://github.com/powsybl/powsybl-network-viewer/wiki/Migration-guide-v3.9.0)
+- {doc}`../getting_started`
+- {doc}`../api/index`
+- Repository demo (examples): `demo/examples/network-map-app`

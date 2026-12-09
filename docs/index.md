@@ -2,7 +2,8 @@
 
 # What is powsybl-network-viewer?
 
-PowSyBl network-viewer is a TypeScript library to integrate interactive network viewers in a JavaScript project: **network-area diagrams** (NAD), **single-line diagrams** (SLD), and **geographic network maps**.
+PowSyBl network-viewer is a TypeScript library to integrate interactive network viewers in a JavaScript project: 
+**Network Area Diagram** (NAD), **Single Line Diagram** (SLD), and **Geographic Network maps**.
 
 SVG diagrams displayed by the NAD and SLD viewers are generated with
 [powsybl-diagram](https://powsybl.readthedocs.io/projects/powsybl-diagram/latest/).
