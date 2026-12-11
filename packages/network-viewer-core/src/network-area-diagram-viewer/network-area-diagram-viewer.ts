@@ -392,8 +392,8 @@ export class NetworkAreaDiagramViewer {
         }
         this.textNodesSection = this.getOrCreateTextNodesSection();
         this.textEdgesSection = this.getOrCreateTextEdgesSection();
-        // enforce the SVG elements order: edge infos, then text nodes, then text edges
-        // like in the original svg generation.
+        // enforce the SVG elements order: edge infos, then text edges, then text nodes,
+        // like in the original svg generation (see. powsybl-diagram's SvgWriter).
         // (append moves the sections, already attached, to the end of the SVG in that order)
         this.innerSvg.append(this.edgeInfosSection, this.textEdgesSection, this.textNodesSection);
 
