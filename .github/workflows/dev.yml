@@ -1,0 +1,20 @@
+name: Dev CI
+on:
+  push:
+    branches:
+      - "refactor/github_actions"
+  pull_request:
+
+permissions: {}
+
+jobs:
+  # license-headers to do
+  build:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.fork == false
+    steps:
+      - name: Setup dev
+        uses: powsybl/github-ci/frentend/dev@77681479af15669a0e9469d3a9671911083b399a #test
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          sonar_token: ${{ secrets.SONAR_TOKEN }}
