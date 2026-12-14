@@ -8,13 +8,19 @@ on:
 permissions: {}
 
 jobs:
-  # license-headers to do
+  license-headers:
+    name: Check licenses headers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: powsybl/github-ci/frentend/license-headers@6772633d6ecee9e0774a400fda57136dd8df2b7e #test
+
   build:
+    name: Build
     runs-on: ubuntu-latest
     if: github.event.pull_request.head.repo.fork == false
     steps:
       - name: Setup dev
-        uses: powsybl/github-ci/frentend/dev@77681479af15669a0e9469d3a9671911083b399a #test
+        uses: powsybl/github-ci/frentend/dev@6772633d6ecee9e0774a400fda57136dd8df2b7e #test
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           sonar_token: ${{ secrets.SONAR_TOKEN }}
