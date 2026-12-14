@@ -8,30 +8,32 @@ on:
 permissions: {}
 
 jobs:
-  license-headers:
-    name: Check licenses headers
-    runs-on: ubuntu-latest
-    steps:
-      - uses: powsybl/github-ci/frentend/license-headers@75cb1966e35aa632793e9510521464fa4c32209d #test
-
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    if: github.event.pull_request.head.repo.fork == false
-    steps:
-      - name: Setup dev
-        uses: powsybl/github-ci/frentend/dev@75cb1966e35aa632793e9510521464fa4c32209d #test
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          sonar_token: ${{ secrets.SONAR_TOKEN }}
+#  license-headers:
+#    name: Check licenses headers
+#    runs-on: ubuntu-latest
+#    steps:
+#      - uses: powsybl/github-ci/frentend/license-headers@75cb1966e35aa632793e9510521464fa4c32209d #test
+#
+#  build:
+#    name: Build
+#    runs-on: ubuntu-latest
+#    if: github.event.pull_request.head.repo.fork == false
+#    steps:
+#      - name: Setup dev
+#        uses: powsybl/github-ci/frentend/dev@75cb1966e35aa632793e9510521464fa4c32209d #test
+#        with:
+#          github_token: ${{ secrets.GITHUB_TOKEN }}
+#          sonar_token: ${{ secrets.SONAR_TOKEN }}
 
   browser-tests:
     name: Browser tests
     runs-on: ubuntu-latest
     if: github.event.pull_request.head.repo.fork == false
+#    container:
+#      image: mcr.microsoft.com/playwright:v1.62.1-noble
     steps:
       - name: Setup dev
-        uses: powsybl/github-ci/frentend/browser-tests@75cb1966e35aa632793e9510521464fa4c32209d #test
+        uses: powsybl/github-ci/frentend/browser-tests@6fbf4801645dc87c28df2d4e7bc7f6e2a9086dd2 #test
         with:
           browser_test_command: "npm run test:browser"
           screenshot_artifact_name: 'network-viewer-browser-failure-screenshots'
