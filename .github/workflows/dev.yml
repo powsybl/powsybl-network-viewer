@@ -29,11 +29,10 @@ jobs:
     name: Browser tests
     runs-on: ubuntu-latest
     if: github.event.pull_request.head.repo.fork == false
-#    container:
-#      image: mcr.microsoft.com/playwright:v1.62.1-noble
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
     steps:
-      - name: Setup dev
-        uses: powsybl/github-ci/frentend/browser-tests@6fbf4801645dc87c28df2d4e7bc7f6e2a9086dd2 #test
+      - uses: powsybl/github-ci/frentend/browser-tests@6fbf4801645dc87c28df2d4e7bc7f6e2a9086dd2 #test
         with:
           browser_test_command: "npm run test:browser"
           screenshot_artifact_name: 'network-viewer-browser-failure-screenshots'
