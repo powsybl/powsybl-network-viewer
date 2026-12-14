@@ -40,7 +40,7 @@ test('line-layer-basic', async () => {
             getNominalVoltageColor: () => [200, 200, 200] as [number, number, number],
         }),
     ]);
-    expect(true).toBe(false);
+
     await expectElement(canvas).toMatchScreenshot('line-layer-basic', SCREENSHOT_OPTIONS);
 });
 
