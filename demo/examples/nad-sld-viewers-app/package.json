@@ -1,0 +1,24 @@
+{
+    "name": "nad-sld-viewers-app",
+    "version": "1.0.0",
+    "author": "PowSyBl team",
+    "homepage": "https://www.powsybl.org/",
+    "description": "demo examples",
+    "license": "MPL-2.0",
+    "main": "index.js",
+    "keywords": [
+        "NAD",
+        "SLD"
+    ],
+    "scripts": {
+        "start": "vite",
+        "dev": "vite"
+    },
+    "type": "commonjs",
+    "dependencies": {
+        "@powsybl/network-viewer-core": "^3.9.0"
+    },
+    "devDependencies": {
+        "vite": "^8.4.2"
+    }
+}
