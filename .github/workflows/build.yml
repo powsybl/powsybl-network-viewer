@@ -12,14 +12,14 @@ jobs:
     name: Check licenses headers
     runs-on: ubuntu-latest
     steps:
-      - uses: powsybl/github-ci/frentend/license-headers@25d835ac169b10e9451277a01ae6a8132720b764 #test use latest tag when available
+      - uses: powsybl/github-ci/frentend/license-headers@1b62f7ba49a8ba738c9639d50c6666ac336a84ed #test use latest tag when available
 
   build:
     name: Build, checks (lint) and sonar analysis
     runs-on: ubuntu-latest
     if: github.event.pull_request.head.repo.fork == false
     steps:
-      - uses: powsybl/github-ci/frentend/dev@25d835ac169b10e9451277a01ae6a8132720b764 #test use latest tag when available
+      - uses: powsybl/github-ci/frentend/dev@1b62f7ba49a8ba738c9639d50c6666ac336a84ed #test use latest tag when available
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           sonar_token: ${{ secrets.SONAR_TOKEN }}
@@ -31,4 +31,4 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.62.1-noble
     steps:
-      - uses: powsybl/github-ci/frentend/browser-tests@25d835ac169b10e9451277a01ae6a8132720b764 #test use latest tag when available
+      - uses: powsybl/github-ci/frentend/browser-tests@1b62f7ba49a8ba738c9639d50c6666ac336a84ed #test use latest tag when available
