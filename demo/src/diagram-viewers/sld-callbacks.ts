@@ -15,7 +15,7 @@ import {
 } from '../../../src';
 
 export const handleNextVL: OnNextVoltageCallbackType = (id: string, event: MouseEvent) => {
-    const msg = (event.ctrlKey ? 'CTRL + ' : '') + 'Click on navigation arrow, dest VL is ' + id;
+    const msg = (event.ctrlKey ? 'CTRL + ' : '') + 'Click on feeder label, dest VL is ' + id;
     console.log(msg);
 };
 

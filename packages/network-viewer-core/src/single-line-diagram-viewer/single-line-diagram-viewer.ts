@@ -42,11 +42,6 @@ const MAX_ZOOM_LEVEL = 10;
 const MIN_ZOOM_LEVEL_SUB = 0.1;
 const MIN_ZOOM_LEVEL_VL = 0.5;
 
-const ARROW_SVG =
-    '<path class="arrow" fill-rule="evenodd" clip-rule="evenodd" d="M16 24.0163L17.2358 25.3171L21.9837 20.5691L26.7317 25.3171L28 24.0163L21.9837 18L16 24.0163Z"/>';
-const ARROW_HOVER_SVG =
-    '<path class="arrow-hover" fill-rule="evenodd" clip-rule="evenodd" d="M22 35C29.1797 35 35 29.1797 35 22C35 14.8203 29.1797 9 22 9C14.8203 9 9 14.8203 9 22C9 29.1797 14.8203 35 22 35ZM17.2358 25.3171L16 24.0163L21.9837 18L28 24.0163L26.7317 25.3171L21.9837 20.5691L17.2358 25.3171Z"/>';
-
 export interface SLDMetadataNode {
     id: string;
     vid: string;
@@ -118,8 +113,6 @@ export class SingleLineDiagramViewer {
     onBusCallback: OnBusCallbackType | null;
     selectionBackColor: string;
     svgType: string;
-    arrowSvg: string;
-    arrowHoverSvg: string;
     svgDraw: Svg | undefined;
     onToggleHoverCallback: OnToggleSldHoverCallbackType | null;
 
@@ -153,9 +146,7 @@ export class SingleLineDiagramViewer {
         this.originalWidth = 0;
         this.originalHeight = 0;
         this.init(minWidth, minHeight, maxWidth, maxHeight);
-        this.arrowSvg = ARROW_SVG;
-        this.arrowHoverSvg = ARROW_HOVER_SVG;
-        this.addNavigationArrow();
+        this.addNavigationOnFeederLabels();
         this.onToggleHoverCallback = onToggleHoverCallback;
     }
 
@@ -341,126 +332,40 @@ export class SingleLineDiagramViewer {
         return { width: width, height: height, viewbox: viewbox };
     }
 
-    private addNavigationArrow() {
-        if (this.onNextVoltageCallback !== null) {
-            let navigable = this.svgMetadata?.nodes.filter((el) => el.nextVId);
-            let vlList = this.svgMetadata?.nodes.map((element) => element.vid);
-            vlList = vlList?.filter((element, index) => element !== '' && vlList?.indexOf(element) === index);
-
-            //remove arrows if the arrow points to the current svg
-            navigable = navigable?.filter((element) => {
-                return vlList?.indexOf(element.nextVId) === -1;
-            });
-
-            const highestY = new Map();
-            const lowestY = new Map();
-            let y;
-
-            navigable?.forEach((element) => {
-                const elementById: HTMLElement | null = this.container.querySelector('#' + element.id);
-                if (elementById != null) {
-                    const transform: string[] | undefined = elementById?.getAttribute('transform')?.split(',');
-
-                    const ys = transform?.[1]?.match(/\d+/)?.[0];
-                    if (ys !== undefined) {
-                        y = Number.parseInt(ys, 10);
-                        if (highestY.get(element.vid) === undefined || y > highestY.get(element.vid)) {
-                            highestY.set(element.vid, y);
-                        }
-                        if (lowestY.get(element.vid) === undefined || y < lowestY.get(element.vid)) {
-                            lowestY.set(element.vid, y);
-                        }
-                    }
-                }
-            });
-
-            navigable?.forEach((element) => {
-                const elementById: HTMLElement | null = this.container.querySelector('#' + element.id);
-                if (elementById != null) {
-                    const transform: string[] | undefined = elementById?.getAttribute('transform')?.split(',');
-                    const xs = transform?.[0]?.match(/\d+/)?.[0];
-                    if (xs !== undefined) {
-                        const x = Number.parseInt(xs, 10);
-                        const feederWidth =
-                            this.svgMetadata?.components.find((comp) => comp.type === element.componentType)?.size
-                                .width || 0;
-                        this.createSvgArrow(
-                            elementById,
-                            element.direction,
-                            x + feederWidth / 2,
-                            highestY.get(element.vid),
-                            lowestY.get(element.vid)
-                        );
-                    }
-                }
-            });
+    private addNavigationOnFeederLabels() {
+        // handling the navigation between voltage levels: left click on the feeder label
+        if (this.onNextVoltageCallback === null) {
+            return;
         }
-    }
+        const vlList = new Set(this.svgMetadata?.nodes.map((element) => element.vid).filter((vid) => vid !== ''));
 
-    private readonly setArrowsStyle = (target: SVGElement, color1: string, color2: string) => {
-        const pe1 = target.querySelector('.arrow') as SVGPathElement;
-        const pe2 = target.querySelector('.arrow-hover') as SVGPathElement;
-        if (pe1 !== null) {
-            pe1.style.fill = color1;
-        }
-        if (pe2 !== null) {
-            pe2.style.fill = color2;
-        }
-    };
+        // no navigation if the feeder points to the current svg
+        const navigable = this.svgMetadata?.nodes.filter((element) => element.nextVId && !vlList.has(element.nextVId));
 
-    private createSvgArrow(element: HTMLElement, position: string, x: number, highestY: number, lowestY: number) {
-        const svgInsert: HTMLElement | null = element?.parentElement;
-        if (svgInsert !== undefined && svgInsert !== null) {
-            const group = document.createElementNS(SVG_NS, 'g');
-            const svgMetadata = this.svgMetadata;
-            let y;
-
-            if (position === 'TOP') {
-                y = lowestY - 65;
-                x = x - 22;
-            } else {
-                y = highestY + 65;
-                x = x + 22;
+        navigable?.forEach((element) => {
+            const svgText: SVGTextElement | null | undefined = this.container
+                .querySelector('#' + element.id)
+                ?.querySelector('text[class="sld-label"]');
+            if (svgText === undefined || svgText === null) {
+                return;
             }
-
-            if (position === 'BOTTOM') {
-                group.setAttribute('transform', 'translate(' + x + ',' + y + ') rotate(180)');
-            } else {
-                group.setAttribute('transform', 'translate(' + x + ',' + y + ')');
-            }
-
-            group.innerHTML = this.arrowSvg + this.arrowHoverSvg;
-            svgInsert.appendChild(group);
-
-            // handling the navigation between voltage levels
-            group.style.cursor = 'pointer';
-            this.setArrowsStyle(group, 'currentColor', this.selectionBackColor);
+            svgText.style.cursor = 'pointer';
             let dragged = false;
-            group.addEventListener('mousedown', () => {
+            svgText.addEventListener('mousedown', () => {
                 dragged = false;
             });
-            group.addEventListener('mousemove', () => {
+            svgText.addEventListener('mousemove', () => {
                 dragged = true;
             });
-            group.addEventListener('mouseup', (event) => {
+            svgText.addEventListener('mouseup', (event) => {
                 if (dragged || event.button !== 0) {
                     return;
                 }
-                const meta = svgMetadata?.nodes.find((other) => other.id === element.id);
-                if (meta !== undefined && meta !== null) {
-                    this.onNextVoltageCallback?.(meta.nextVId, event);
-                }
+                // the diagram is replaced, so the label never gets 'mouseout': hide the tooltip now
+                this.onToggleHoverCallback?.(false, null, '', '');
+                this.onNextVoltageCallback?.(element.nextVId, event);
             });
-
-            //handling the color changes when hovering
-            group.addEventListener('mouseenter', (e: Event) => {
-                this.setArrowsStyle(e.target as SVGElement, this.selectionBackColor, 'currentColor');
-            });
-
-            group.addEventListener('mouseleave', (e: Event) => {
-                this.setArrowsStyle(e.target as SVGElement, 'currentColor', this.selectionBackColor);
-            });
-        }
+        });
     }
 
     private addSwitchesHandler() {

@@ -35,12 +35,12 @@ const addSldToDemo = () => {
                 600,
                 1000,
                 1200,
-                null, //callback on the next voltage arrows
+                null, //callback on the feeder labels (navigation to the next voltage level)
                 null, //callback on the breakers
                 null, //callback on the feeders
                 null, //callback on the buses
                 // @ts-expect-error: TODO look if null is really possible in code
-                null, //arrows color
+                null, //selection color
                 null //hovers on equipments callback
             );
         });
@@ -58,11 +58,11 @@ const addSldToDemo = () => {
                 600,
                 1000,
                 1200,
-                handleNextVL, //callback on the next voltage arrows
+                handleNextVL, //callback on the feeder labels (navigation to the next voltage level)
                 handleSwitch, //callback on the breakers
                 handleFeeder, //callback on the feeders
                 handleBus, //callback on the buses
-                'lightblue', //arrows color
+                'lightblue', //selection color
                 handleToggleSldHover //hovers on equipments callback
             );
         });
@@ -80,11 +80,11 @@ const addSldToDemo = () => {
                 600,
                 1200,
                 1200,
-                handleNextVL, //callback on the next voltage arrows
+                handleNextVL, //callback on the feeder labels (navigation to the next voltage level)
                 handleSwitch, //callback on the breakers
                 handleFeeder, //callback on the feeders
                 handleBus, //callback on the buses
-                'lightblue', //arrows color
+                'lightblue', //selection color
                 handleToggleSldHover //hovers on equipments callback
             );
         });
