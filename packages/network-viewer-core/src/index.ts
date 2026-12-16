@@ -33,7 +33,7 @@ export type {
     InfoLabel,
     BranchLabels,
     DiagramLabels,
-    ThreeWindingsTranformerLabels,
+    ThreeWindingsTransformerLabels,
     VoltageLevelLabels,
 } from './network-area-diagram-viewer/diagram-label-types';
 

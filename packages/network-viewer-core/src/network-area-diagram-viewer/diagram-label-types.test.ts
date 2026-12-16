@@ -10,7 +10,7 @@ import {
     getInfoLabelValue,
     getThreeWTInfoLabel,
     InfoLabel,
-    ThreeWindingsTranformerLabels,
+    ThreeWindingsTransformerLabels,
 } from './diagram-label-types';
 
 test('getInfoLabelValue', () => {
@@ -33,7 +33,7 @@ test('getInfoLabelValue', () => {
 });
 
 test('getThreeWTInfoLabel', () => {
-    const threeWTsLabels: ThreeWindingsTranformerLabels = {
+    const threeWTsLabels: ThreeWindingsTransformerLabels = {
         transformerId: 't3wt',
         side1Label: {
             labelA: '20',

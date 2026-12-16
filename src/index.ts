@@ -19,7 +19,7 @@ export {
     type NodeMetadata,
     type SvgParametersMetadata,
     type TextNodeMetadata,
-    type ThreeWindingsTranformerLabels,
+    type ThreeWindingsTransformerLabels,
     type VoltageLevelLabels,
     type OnMoveNodeCallbackType,
     type OnMoveTextNodeCallbackType,

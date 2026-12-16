@@ -33,7 +33,7 @@ export type VoltageLevelLabels = {
     }[];
 };
 
-export type ThreeWindingsTranformerLabels = {
+export type ThreeWindingsTransformerLabels = {
     transformerId: string;
     side1Label?: InfoLabel;
     side2Label?: InfoLabel;
@@ -43,7 +43,7 @@ export type ThreeWindingsTranformerLabels = {
 export type DiagramLabels = {
     voltageLevelsLabels?: VoltageLevelLabels[];
     branchesLabels?: BranchLabels[];
-    threeWindingsTranformersLabels?: ThreeWindingsTranformerLabels[];
+    threeWindingsTransformersLabels?: ThreeWindingsTransformerLabels[];
 };
 
 export function getInfoLabelValue(infoLabel: InfoLabel): string | number {
@@ -52,7 +52,7 @@ export function getInfoLabelValue(infoLabel: InfoLabel): string | number {
 }
 
 export function getThreeWTInfoLabel(
-    threeWTsLabels: ThreeWindingsTranformerLabels,
+    threeWTsLabels: ThreeWindingsTransformerLabels,
     side: string | undefined
 ): InfoLabel | undefined {
     if (!side) {

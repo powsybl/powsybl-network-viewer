@@ -318,7 +318,7 @@ const addNadToDemo = () => {
             );
 
             // add button to update diagram labels
-            const diagramLabels = `{"threeWindingsTranformersLabels": [{"transformerId": "t3wt", "side1Label": {"labelA": "20", "labelB": "609", "direction": "OUT", "infoTypeA" : "ReactivePower", "infoTypeB" : "ActivePower"},
+            const diagramLabels = `{"threeWindingsTransformersLabels": [{"transformerId": "t3wt", "side1Label": {"labelA": "20", "labelB": "609", "direction": "OUT", "infoTypeA" : "ReactivePower", "infoTypeB" : "ActivePower"},
                 "side2Label": {"labelA": "10", "labelB": "-611", "directionA": "IN", "directionB": "IN"}, "side3Label": {"labelA": "25", "labelB": "200", "direction": "IN", "infoTypeA" : "ReactivePower", "infoTypeB" : "Current"}}]}`;
             const updatelabelsTextArea = document.createElement('textarea');
             updatelabelsTextArea.rows = 3;

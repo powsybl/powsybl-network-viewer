@@ -45,7 +45,7 @@ import {
     getThreeWTInfoLabel,
     getInfoLabelValue,
     InfoLabel,
-    ThreeWindingsTranformerLabels,
+    ThreeWindingsTransformerLabels,
     VoltageLevelLabels,
 } from './diagram-label-types';
 
@@ -2283,8 +2283,8 @@ export class NetworkAreaDiagramViewer {
         if (diagramLabels.voltageLevelsLabels) {
             this.setVoltageLevelsLabels(diagramLabels.voltageLevelsLabels);
         }
-        if (diagramLabels.threeWindingsTranformersLabels) {
-            this.setThreeWindingsTranformersLabels(diagramLabels.threeWindingsTranformersLabels);
+        if (diagramLabels.threeWindingsTransformersLabels) {
+            this.setThreeWindingsTransformersLabels(diagramLabels.threeWindingsTransformersLabels);
         }
     }
 
@@ -2364,8 +2364,8 @@ export class NetworkAreaDiagramViewer {
         });
     }
 
-    private setThreeWindingsTranformersLabels(threeWindingsTranformersLabels: ThreeWindingsTranformerLabels[]) {
-        threeWindingsTranformersLabels.forEach((threeWTLabels) => {
+    private setThreeWindingsTransformersLabels(threeWindingsTransformersLabels: ThreeWindingsTransformerLabels[]) {
+        threeWindingsTransformersLabels.forEach((threeWTLabels) => {
             const threeWTEdges: EdgeMetadata[] =
                 this.diagramMetadata?.edges.filter((twt) => twt.equipmentId == threeWTLabels.transformerId) ?? [];
             if (threeWTEdges.length == 0) {
