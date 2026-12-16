@@ -87,6 +87,7 @@ function classIsContainerOfHoverables(element: SVGElement): boolean {
     return (
         element.classList.contains('nad-branch-edges') ||
         element.classList.contains('nad-3wt-edges') ||
+        element.classList.contains('nad-3wt-nodes') ||
         element.classList.contains('nad-vl-nodes') ||
         element.classList.contains('nad-injections')
     );
