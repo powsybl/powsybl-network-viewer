@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event.pull_request.head.repo.fork == true
     steps:
-      - uses: powsybl/github-ci/frentend/build-and-test@7403ec3816b9ac5f00a5cf3d11f8de60ac77dc8f # use next tag when available
+      - uses: powsybl/github-ci/frontend/build-and-test@dcfdc6db12f789841ec4873b569965912810f7e7 # use tag when available
       - name: Save build artifacts and coverage report
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # 7.0.0
         with:
@@ -50,4 +50,4 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.62.1-noble
     steps:
-      - uses: powsybl/github-ci/frentend/browser-tests@7403ec3816b9ac5f00a5cf3d11f8de60ac77dc8f # use next tag when available
+      - uses: powsybl/github-ci/frontend/browser-tests@dcfdc6db12f789841ec4873b569965912810f7e7 # use tag when available
