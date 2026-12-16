@@ -140,7 +140,9 @@ export class SvgWriter {
                     this.svgParameters.getVoltageLevelCircleRadius() + this.svgParameters.getUnknownBusNodeExtraRadius()
                 )
             );
-            this.fillEmptyElement(circleElement);
+            if (this.fillEmptyElements) {
+                this.fillEmptyElement(circleElement);
+            }
             gNodeElement.appendChild(circleElement);
         } else {
             const busNodes = MetadataUtils.getBusNodesMetadata(node.svgId, this.diagramMetadata.busNodes);
@@ -155,9 +157,7 @@ export class SvgWriter {
     }
 
     private fillEmptyElement(element: SVGCircleElement) {
-        if (this.fillEmptyElements) {
-            element.style.fill = '#0000';
-        }
+        element.style.fill = '#0000';
     }
 
     private getBusNode(busNode: BusNodeMetadata, node: NodeMetadata, traversingBusEdgesAngles: number[]): SVGElement {
@@ -332,7 +332,9 @@ export class SvgWriter {
             'r',
             DiagramUtils.getFormattedValue(this.svgParameters.getTransformerCircleRadius())
         );
-        this.fillEmptyElement(transformerCircleElement);
+        if (this.fillEmptyElements) {
+            this.fillEmptyElement(transformerCircleElement);
+        }
         return transformerCircleElement;
     }
 
@@ -450,7 +452,9 @@ export class SvgWriter {
             'r',
             DiagramUtils.getFormattedValue(this.svgParameters.getTransformerCircleRadius())
         );
-        this.fillEmptyElement(transformerCircleElement);
+        if (this.fillEmptyElements) {
+            this.fillEmptyElement(transformerCircleElement);
+        }
         return transformerCircleElement;
     }
 
