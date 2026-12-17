@@ -420,3 +420,7 @@ export function getInjectionMetadata(
 ): InjectionMetadata[] {
     return injections.filter((injection) => injection.vlNodeId === nodeId && injection.busNodeId === busNodeId);
 }
+
+export function samePosition(node: NodeMetadata, point: Point, epsilon: number = 1e-4): boolean {
+    return Math.abs(point.x - node.x) < epsilon && Math.abs(point.y - node.y) < epsilon;
+}
