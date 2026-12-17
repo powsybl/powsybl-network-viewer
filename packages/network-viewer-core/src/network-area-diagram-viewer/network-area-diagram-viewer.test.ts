@@ -17,7 +17,11 @@ import * as MetadataUtils from './metadata-utils';
 import { EdgeType } from './diagram-types';
 
 describe('Test network-area-diagram-viewer', () => {
-    const container: HTMLDivElement = document.createElement('div');
+    let container: HTMLDivElement;
+    beforeEach(() => {
+        container = document.createElement('div');
+    });
+
     // SVG aren't loaded properly in DOM with Vitest. Has to be enriched...
     test('nad creation', () => {
         const nadViewerParametersOptions: NadViewerParametersOptions = {
