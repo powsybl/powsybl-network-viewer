@@ -46,6 +46,12 @@ interface Cancelable {
     flush(): void;
 }
 
+type HoveredElement =
+    | { kind: ElementType.TEXT_NODE; metadata: TextNodeMetadata }
+    | { kind: ElementType.VOLTAGE_LEVEL | ElementType.THREE_WINDINGS_TRANSFORMER; metadata: NodeMetadata }
+    | { kind: ElementType.INJECTION; metadata: InjectionMetadata }
+    | { kind: ElementType.BRANCH; metadata: EdgeMetadata };
+
 export type BranchState = {
     branchId: string;
     value1: number | string;
@@ -106,8 +112,8 @@ export class NetworkAreaDiagramViewer {
     ratio = 1;
     selectedElement: SVGGraphicsElement | null = null;
     draggedElement: SVGGraphicsElement | null = null;
-    hoveredElement: SVGElement | null = null;
-    hoveredElementPosition: Point = new Point(0, 0);
+    svgHoveredElement: SVGElement | null = null;
+    svgHoveredElementPosition: Point = new Point(0, 0);
     transform: SVGTransform | undefined;
     ctm: DOMMatrix | null | undefined = null;
     initialPosition: Point | null = null;
@@ -650,8 +656,8 @@ export class NetworkAreaDiagramViewer {
     }
     private onMouseLeftDown(event: MouseEvent) {
         let targetElement = event.target as SVGElement;
-        if (this.hoveredElement && this.existsNearbyHoveredElement(this.getMousePosition(event))) {
-            targetElement = this.hoveredElement;
+        if (this.svgHoveredElement && this.existsNearbyHoveredElement(this.getMousePosition(event))) {
+            targetElement = this.svgHoveredElement;
         }
         const selectableElem = SvgUtils.getSelectableFrom(targetElement);
         const draggableElem = SvgUtils.getDraggableFrom(targetElement);
@@ -691,7 +697,7 @@ export class NetworkAreaDiagramViewer {
 
         this.disablePanzoom();
         this.resetHoverCallback();
-        this.hoveredElement = null;
+        this.svgHoveredElement = null;
         this.draggedElement = draggableElem as SVGGraphicsElement;
 
         if (SvgUtils.isBendable(this.draggedElement)) {
@@ -835,50 +841,53 @@ export class NetworkAreaDiagramViewer {
     }
 
     private existsNearbyHoveredElement(mousePosition: Point): boolean {
-        if (!this.hoveredElement) {
+        if (!this.svgHoveredElement) {
             return false;
         }
-        return DiagramUtils.getDistance(this.hoveredElementPosition, mousePosition) <= this.hoverPositionPrecision;
+        return DiagramUtils.getDistance(this.svgHoveredElementPosition, mousePosition) <= this.hoverPositionPrecision;
     }
 
     private onHover(mouseEvent: MouseEvent) {
-        const hoverableElem = SvgUtils.getHoverableFrom(mouseEvent.target as SVGElement);
-        if (!hoverableElem) {
+        const svgHoverableElement = SvgUtils.getHoverableFrom(mouseEvent.target as SVGElement);
+        if (!svgHoverableElement) {
             return;
         }
-        this.hoveredElement = hoverableElem;
-        this.hoveredElementPosition = this.getMousePosition(mouseEvent);
+        this.svgHoveredElement = svgHoverableElement;
+        this.svgHoveredElementPosition = this.getMousePosition(mouseEvent);
     }
 
     private handleHoverCallBack(mouseEvent: MouseEvent) {
-        if (!this.hoveredElement) {
+        if (!this.svgHoveredElement) {
             return;
         }
 
         const mousePosition = this.getMousePosition(mouseEvent);
 
         // Check if we are over the hovered object
-        const hoverableElem = SvgUtils.getHoverableFrom(mouseEvent.target as SVGElement);
-        if (hoverableElem && hoverableElem === this.hoveredElement) {
+        const svgHoverableElement = SvgUtils.getHoverableFrom(mouseEvent.target as SVGElement);
+        if (svgHoverableElement && svgHoverableElement === this.svgHoveredElement) {
             // We are still over the hoveredElement, we update the mouse position
-            this.hoveredElementPosition = mousePosition;
+            this.svgHoveredElementPosition = mousePosition;
         }
 
         if (this.existsNearbyHoveredElement(mousePosition)) {
-            if (SvgUtils.isHighlightableElement(this.hoveredElement)) {
-                this.handleHighlightableElementHover(this.hoveredElement, mousePosition);
-            } else if (SvgUtils.isInjection(this.hoveredElement)) {
-                this.handleInjectionHover(this.hoveredElement, mousePosition);
-            } else if (SvgUtils.getElementType(this.hoveredElement) === ElementType.THREE_WINDINGS_TRANSFORMER) {
-                this.handleThreeWindingsTransformerHover(this.hoveredElement, mousePosition);
-            } else {
-                this.handleEdgeHover(this.hoveredElement, mousePosition);
+            const hovered = this.resolveHoveredElement(this.svgHoveredElement);
+            if (hovered) {
+                this.highlightElement(this.svgHoveredElement, hovered);
+                this.notifyElementHover(hovered, mousePosition);
+                if (
+                    hovered.kind === ElementType.BRANCH &&
+                    this.bendLines &&
+                    this.bendableLines.includes(hovered.metadata.svgId)
+                ) {
+                    this.showEdgePreviewPoints(hovered.metadata);
+                }
             }
             this.isHoverCallbackUsed = true;
         } else {
             this.clearHighlights();
             this.resetHoverCallback();
-            this.hoveredElement = null;
+            this.svgHoveredElement = null;
             this.hideEdgePreviewPoints();
         }
     }
@@ -918,7 +927,7 @@ export class NetworkAreaDiagramViewer {
 
     private resetMouseEventParams() {
         this.resetHoverCallback();
-        this.hoveredElement = null;
+        this.svgHoveredElement = null;
         this.selectedElement = null;
         this.isDragging = false;
         this.draggedElement = null;
@@ -2615,8 +2624,8 @@ export class NetworkAreaDiagramViewer {
             this.diagramMetadata?.textNodes,
             this.diagramMetadata?.edges
         );
-        if (!elementData && this.hoveredElement && this.existsNearbyHoveredElement(mousePosition)) {
-            const hoverElement = SvgUtils.getRightClickableFrom(this.hoveredElement) ?? null;
+        if (!elementData && this.svgHoveredElement && this.existsNearbyHoveredElement(mousePosition)) {
+            const hoverElement = SvgUtils.getRightClickableFrom(this.svgHoveredElement) ?? null;
             elementData = MetadataUtils.getRightClickableElementData(
                 hoverElement?.id,
                 SvgUtils.getElementType(hoverElement),
@@ -2748,70 +2757,55 @@ export class NetworkAreaDiagramViewer {
             });
     }
 
-    private handleHighlightableElementHover(element: SVGElement, mousePosition: Point): void {
+    private resolveHoveredElement(element: SVGElement): HoveredElement | undefined {
         if (SvgUtils.isTextNode(element)) {
-            const textNode = this.diagramMetadata?.textNodes.find((node) => node.svgId === element.id);
-            if (textNode) {
-                this.highlightRelatedElements(textNode);
-                this.debounceToggleHoverCallback(
-                    true,
-                    mousePosition,
-                    textNode.equipmentId,
-                    ElementType[ElementType.TEXT_NODE]
-                );
-            }
-        } else if (SvgUtils.isVoltageLevelElement(element)) {
-            const vlNode = this.diagramMetadata?.nodes.find((node) => node.svgId === element.id);
-            if (vlNode) {
-                this.highlightRelatedElements(vlNode);
-                this.debounceToggleHoverCallback(
-                    true,
-                    mousePosition,
-                    vlNode.equipmentId,
-                    ElementType[ElementType.VOLTAGE_LEVEL]
-                );
-            }
+            const metadata = this.diagramMetadata?.textNodes.find((node) => node.svgId === element.id);
+            return metadata ? { kind: ElementType.TEXT_NODE, metadata } : undefined;
+        }
+        if (SvgUtils.isVoltageLevelElement(element)) {
+            const metadata = this.diagramMetadata?.nodes.find((node) => node.svgId === element.id);
+            return metadata ? { kind: ElementType.VOLTAGE_LEVEL, metadata } : undefined;
+        }
+        if (SvgUtils.isInjection(element)) {
+            const metadata = this.diagramMetadata?.injections?.find((injection) => injection.svgId === element.id);
+            return metadata ? { kind: ElementType.INJECTION, metadata } : undefined;
+        }
+        if (SvgUtils.getElementType(element) === ElementType.THREE_WINDINGS_TRANSFORMER) {
+            const metadata = this.diagramMetadata?.nodes.find((node) => node.svgId === element.id);
+            return metadata ? { kind: ElementType.THREE_WINDINGS_TRANSFORMER, metadata } : undefined;
+        }
+        const metadata = this.diagramMetadata?.edges.find((edge) => edge.svgId === element.id);
+        return metadata ? { kind: ElementType.BRANCH, metadata } : undefined;
+    }
+
+    private highlightElement(element: SVGElement, hovered: HoveredElement): void {
+        switch (hovered.kind) {
+            case ElementType.TEXT_NODE:
+            case ElementType.VOLTAGE_LEVEL:
+                this.highlightRelatedElements(hovered.metadata);
+                break;
+            case ElementType.THREE_WINDINGS_TRANSFORMER:
+                element.classList.add('nad-3wt-node-highlight');
+                break;
+            case ElementType.BRANCH:
+                element.classList.add('nad-edge-highlight');
+                break;
+            case ElementType.INJECTION:
+                element.classList.add('nad-injection-highlight');
+                break;
         }
     }
 
-    private handleInjectionHover(element: SVGElement, mousePosition: Point) {
-        const injection = this.diagramMetadata?.injections?.find((inj) => inj.svgId === element.id);
-        if (injection) {
-            const equipmentId = injection.equipmentId ?? '';
-            const equipmentType = injection.componentType ?? '';
-            this.debounceToggleHoverCallback(true, mousePosition, equipmentId, equipmentType);
+    private notifyElementHover(hovered: HoveredElement, mousePosition: Point): void {
+        let equipmentType: string;
+        if (hovered.kind === ElementType.INJECTION) {
+            equipmentType = hovered.metadata.componentType ?? '';
+        } else if (hovered.kind === ElementType.BRANCH) {
+            equipmentType = MetadataUtils.getStringEdgeType(hovered.metadata) ?? '';
+        } else {
+            equipmentType = ElementType[hovered.kind];
         }
-    }
-
-    private handleThreeWindingsTransformerHover(element: SVGElement, mousePosition: Point): void {
-        const node = this.diagramMetadata?.nodes.find((node) => node.svgId === element.id);
-        if (node) {
-            element.classList.add('nad-3wt-node-highlight');
-            this.debounceToggleHoverCallback(
-                true,
-                mousePosition,
-                node.equipmentId,
-                ElementType[ElementType.THREE_WINDINGS_TRANSFORMER]
-            );
-        }
-    }
-
-    private handleEdgeHover(element: SVGElement, mousePosition: Point): void {
-        const edge = this.diagramMetadata?.edges.find((edge) => edge.svgId === element.id);
-        if (edge) {
-            element.classList.add('nad-edge-highlight');
-            const equipmentId = edge.equipmentId ?? '';
-            const edgeType = MetadataUtils.getStringEdgeType(edge) ?? '';
-            this.debounceToggleHoverCallback(true, mousePosition, equipmentId, edgeType);
-
-            // Show preview points for bending if bend lines is enabled and edge is bendable
-            if (this.bendLines) {
-                const isBendable = this.bendableLines.includes(edge.svgId);
-                if (isBendable) {
-                    this.showEdgePreviewPoints(edge);
-                }
-            }
-        }
+        this.debounceToggleHoverCallback(true, mousePosition, hovered.metadata.equipmentId, equipmentType);
     }
 
     private highlightRelatedElements(element: NodeMetadata | TextNodeMetadata): void {
@@ -2845,6 +2839,7 @@ export class NetworkAreaDiagramViewer {
         const highlightedTextElements = this.svgDiv.querySelectorAll('.nad-textnode-highlight');
         const highlightedEdgeElements = this.svgDiv.querySelectorAll('.nad-edge-highlight');
         const highlighted3wtNodeElements = this.svgDiv.querySelectorAll('.nad-3wt-node-highlight');
+        const highlightedInjectionElements = this.svgDiv.querySelectorAll('.nad-injection-highlight');
         highlightedBusElements.forEach((element) => {
             element.classList.remove('nad-busnode-highlight');
         });
@@ -2856,6 +2851,9 @@ export class NetworkAreaDiagramViewer {
         });
         highlighted3wtNodeElements.forEach((element) => {
             element.classList.remove('nad-3wt-node-highlight');
+        });
+        highlightedInjectionElements.forEach((element) => {
+            element.classList.remove('nad-injection-highlight');
         });
     }
 

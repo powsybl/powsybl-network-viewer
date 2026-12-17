@@ -139,13 +139,6 @@ export function isTextNode(element: SVGElement | null): boolean {
     return element?.parentElement?.classList.contains('nad-text-nodes') ?? false;
 }
 
-/**
- * Checks if an SVG element can be highlighted (text node or voltage level element)
- */
-export function isHighlightableElement(element: SVGElement | null): boolean {
-    return isTextNode(element) || isVoltageLevelElement(element);
-}
-
 export function createLinePointElement(
     edgeId: string,
     linePoint: Point,

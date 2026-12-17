@@ -85,6 +85,79 @@ describe('Test network-area-diagram-viewer', () => {
         expect(toggleHover).toHaveBeenCalledWith(false, null, '', '');
     });
 
+    test('hovering an injection highlights its group and preserves its callback', () => {
+        const svgDiv = document.createElement('div');
+        svgDiv.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg"><g class="nad-injections"><g><g>
+            <g id="injection"><polyline class="nad-edge-path"/><circle/></g>
+        </g></g></g></svg>`;
+        const callback = Object.assign(vi.fn(), { cancel: vi.fn() });
+        const position = new Point(10, 20);
+        const getMousePosition = vi.fn().mockReturnValue(position);
+        const nad: NetworkAreaDiagramViewer = Object.assign(Object.create(NetworkAreaDiagramViewer.prototype), {
+            svgDiv,
+            diagramMetadata: { injections: [{ svgId: 'injection', equipmentId: 'load', componentType: 'LOAD' }] },
+            hoverPositionPrecision: 0,
+            getMousePosition,
+            debounceToggleHoverCallback: callback,
+            hideEdgePreviewPoints: vi.fn(),
+        });
+        const injection = svgDiv.querySelector<SVGElement>('#injection')!;
+        const circle = svgDiv.querySelector<SVGElement>('circle')!;
+        svgDiv.addEventListener('mouseover', (event) => nad['onHover'](event));
+        svgDiv.addEventListener('mousemove', (event) => nad['handleHoverCallBack'](event));
+        circle.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+        circle.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+
+        expect(injection.classList.contains('nad-injection-highlight')).toBe(true);
+        expect(callback).toHaveBeenCalledWith(true, position, 'load', 'LOAD');
+
+        getMousePosition.mockReturnValue(new Point(30, 40));
+        svgDiv.dispatchEvent(new MouseEvent('mousemove'));
+        expect(injection.classList.contains('nad-injection-highlight')).toBe(false);
+    });
+
+    test.each([
+        ['voltage level', '#bus', 'VOLTAGE_LEVEL'],
+        ['text node', '#label-content', 'TEXT_NODE'],
+    ])('hovering a %s highlights its related bus and label', (_description, targetSelector, expectedType) => {
+        const svgDiv = document.createElement('div');
+        svgDiv.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg">
+            <g class="nad-vl-nodes"><g id="vl"><circle id="bus"/></g></g>
+            <g class="nad-text-nodes"><foreignObject id="label"><div id="label-content"></div></foreignObject></g>
+        </svg>`;
+        const callback = Object.assign(vi.fn(), { cancel: vi.fn() });
+        const position = new Point(10, 20);
+        const getMousePosition = vi.fn().mockReturnValue(position);
+        const nad: NetworkAreaDiagramViewer = Object.assign(Object.create(NetworkAreaDiagramViewer.prototype), {
+            svgDiv,
+            diagramMetadata: {
+                nodes: [{ svgId: 'vl', equipmentId: 'voltage-level' }],
+                busNodes: [{ svgId: 'bus', vlNode: 'vl' }],
+                textNodes: [{ svgId: 'label', equipmentId: 'voltage-level', vlNode: 'vl' }],
+            },
+            hoverPositionPrecision: 0,
+            getMousePosition,
+            debounceToggleHoverCallback: callback,
+            hideEdgePreviewPoints: vi.fn(),
+        });
+        const target = svgDiv.querySelector<SVGElement>(targetSelector)!;
+        const bus = svgDiv.querySelector<SVGElement>('#bus')!;
+        const label = svgDiv.querySelector('#label-content')!;
+        svgDiv.addEventListener('mouseover', (event) => nad['onHover'](event));
+        svgDiv.addEventListener('mousemove', (event) => nad['handleHoverCallBack'](event));
+        target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+        target.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+
+        expect(bus.classList.contains('nad-busnode-highlight')).toBe(true);
+        expect(label.classList.contains('nad-textnode-highlight')).toBe(true);
+        expect(callback).toHaveBeenCalledWith(true, position, 'voltage-level', expectedType);
+
+        getMousePosition.mockReturnValue(new Point(30, 40));
+        svgDiv.dispatchEvent(new MouseEvent('mousemove'));
+        expect(bus.classList.contains('nad-busnode-highlight')).toBe(false);
+        expect(label.classList.contains('nad-textnode-highlight')).toBe(false);
+    });
+
     test('bus legend should not be generated when empty', () => {
         const nadViewer: NetworkAreaDiagramViewer = new NetworkAreaDiagramViewer(container, '', null, null);
         const textNode: TextNodeMetadata = {
