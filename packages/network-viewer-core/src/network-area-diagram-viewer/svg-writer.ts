@@ -343,6 +343,12 @@ export class SvgWriter {
         const gInjectionIconElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
 
         const injectionCircleElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'circle');
+        // computation of the centre of the injection circle:
+        // points[0] and points[1] are the points of the injection edge,
+        // only points[0] will be on the circle of the injection,
+        // points[1] is used for the direction,
+        // the minus in the radius is used to the get the point, outside of the edge,
+        // that will be used as circle center.
         const circleCenter = DiagramUtils.getPointAtDistance(
             points[1],
             points[0],
