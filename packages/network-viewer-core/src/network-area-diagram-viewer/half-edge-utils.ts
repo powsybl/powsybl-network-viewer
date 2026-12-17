@@ -31,6 +31,7 @@ import {
     getEdgeType,
     getNodeMetadata,
     getNodeRadius,
+    samePosition,
 } from './metadata-utils';
 import { HalfEdge, LabelData } from './diagram-types';
 import { getPathPoints, getTransform } from './svg-utils';
@@ -305,7 +306,7 @@ function getHalfEdgesFromNodesAndBuses(
         edge.bendingPoints
     );
     const halfEdge1: HalfEdge = {
-        side: '1',
+        side: samePosition(node1, point1) ? '1' : '2',
         fork: groupedEdgesCount > 1,
         busOuterRadius: nodeRadius1.busOuterRadius,
         voltageLevelRadius: nodeRadius1.voltageLevelRadius,
@@ -313,14 +314,14 @@ function getHalfEdgesFromNodesAndBuses(
         edgePoints: edgePoints[0],
     };
     const halfEdge2: HalfEdge = {
-        side: '2',
+        side: samePosition(node2, point2) ? '2' : '1',
         fork: groupedEdgesCount > 1,
         busOuterRadius: nodeRadius2.busOuterRadius,
         voltageLevelRadius: nodeRadius2.voltageLevelRadius,
         edgeInfoId: edge.edgeInfo2?.svgId,
         edgePoints: edgePoints[1],
     };
-    return [halfEdge1, halfEdge2];
+    return [samePosition(node1, point1) ? halfEdge1 : halfEdge2, samePosition(node2, point2) ? halfEdge2 : halfEdge1];
 }
 
 export function getHalfEdgesUsingMetadataSearch(

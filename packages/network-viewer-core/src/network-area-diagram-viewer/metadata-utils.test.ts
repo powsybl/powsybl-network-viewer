@@ -800,3 +800,16 @@ test('canMergeEdge', () => {
     };
     expect(MetadataUtils.canMergeEdge(edge, EdgeType.THREE_WINDINGS_TRANSFORMER)).toBe(false);
 });
+
+test('samePosition', () => {
+    const node: NodeMetadata = {
+        svgId: '4',
+        equipmentId: 'VL',
+        x: 100,
+        y: 100,
+    };
+    expect(MetadataUtils.samePosition(node, new Point(100, 100))).toBe(true);
+    expect(MetadataUtils.samePosition(node, new Point(90, 100))).toBe(false);
+    expect(MetadataUtils.samePosition(node, new Point(100, 90))).toBe(false);
+    expect(MetadataUtils.samePosition(node, new Point(90, 90))).toBe(false);
+});
