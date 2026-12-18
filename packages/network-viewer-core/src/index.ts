@@ -33,6 +33,7 @@ export { SvgParameters } from './network-area-diagram-viewer/svg-parameters';
 // Single Line Diagram Viewer exports
 export {
     SingleLineDiagramViewer,
+    SldNavigationMode,
     type OnBreakerCallbackType,
     type OnBusCallbackType,
     type OnFeederCallbackType,
