@@ -56,13 +56,17 @@ export class SvgWriter {
         2: 'TWO',
         3: 'THREE',
     };
+
     componentLibrary: LibraryComponent[] = DefaultLibraryComponents;
     urlResolver: ((fileName: string) => string) | undefined = undefined;
+
+    fillEmptyElements: boolean | undefined;
 
     constructor(
         diagramMetadata: DiagramMetadata,
         componentLibrary?: LibraryComponent[],
-        urlResolver?: (fileName: string) => string
+        urlResolver?: (fileName: string) => string,
+        fillEmptyElements?: boolean
     ) {
         this.diagramMetadata = diagramMetadata;
         this.svgParameters = new SvgParameters(this.diagramMetadata.svgParameters);
@@ -74,6 +78,7 @@ export class SvgWriter {
         }
         // get edge router, for computing edges points
         this.edgeRouter = new EdgeRouter(this.diagramMetadata);
+        this.fillEmptyElements = fillEmptyElements;
     }
 
     public getSvg(textBoxSize?: { width: number; height: number }): string {
@@ -110,14 +115,9 @@ export class SvgWriter {
         if (nodesAndInjectionsAndInfos.injections.hasChildNodes()) {
             svg.appendChild(nodesAndInjectionsAndInfos.injections);
         }
-        // add edges and infos
+        // add edges
         const edgesAndInfos = this.getEdgesAndInfos();
         svg.appendChild(edgesAndInfos.edges);
-        // append injections infos
-        nodesAndInjectionsAndInfos.infos.forEach((info) => {
-            edgesAndInfos.edgeInfos.appendChild(info);
-        });
-        svg.appendChild(edgesAndInfos.edgeInfos);
         // add 3wt edges
         if (this.threeWindingsTransformerEdges.length > 0) {
             svg.appendChild(this.getThreeWTEdges(this.threeWindingsTransformerEdges));
@@ -126,6 +126,12 @@ export class SvgWriter {
         if (this.threeWindingsTransformers.length > 0) {
             svg.appendChild(this.getThreeWTs(this.threeWindingsTransformers));
         }
+        // add edges infos
+        // append injections infos
+        nodesAndInjectionsAndInfos.infos.forEach((info) => {
+            edgesAndInfos.edgeInfos.appendChild(info);
+        });
+        svg.appendChild(edgesAndInfos.edgeInfos);
         // add text nodes and edges
         const textNodeAndEdges = this.getTextNodesAndEdges();
         svg.appendChild(textNodeAndEdges.textEdges);
@@ -209,6 +215,9 @@ export class SvgWriter {
                     this.svgParameters.getVoltageLevelCircleRadius() + this.svgParameters.getUnknownBusNodeExtraRadius()
                 )
             );
+            if (this.fillEmptyElements) {
+                this.fillEmptyElement(circleElement);
+            }
             gNodeElement.appendChild(circleElement);
         } else {
             const busNodes = MetadataUtils.getBusNodesMetadata(node.svgId, this.diagramMetadata.busNodes);
@@ -231,6 +240,10 @@ export class SvgWriter {
             });
         }
         return { node: gNodeElement, injection: gInjectionNodeElement, infos: injectionsInfos };
+    }
+
+    private fillEmptyElement(element: SVGCircleElement) {
+        element.style.fill = '#0000';
     }
 
     private getBusNode(busNode: BusNodeMetadata, node: NodeMetadata, traversingBusAngles: number[]): SVGElement {
@@ -485,6 +498,9 @@ export class SvgWriter {
             'r',
             DiagramUtils.getFormattedValue(this.svgParameters.getTransformerCircleRadius())
         );
+        if (this.fillEmptyElements) {
+            this.fillEmptyElement(transformerCircleElement);
+        }
         return transformerCircleElement;
     }
 
@@ -602,6 +618,9 @@ export class SvgWriter {
             'r',
             DiagramUtils.getFormattedValue(this.svgParameters.getTransformerCircleRadius())
         );
+        if (this.fillEmptyElements) {
+            this.fillEmptyElement(transformerCircleElement);
+        }
         return transformerCircleElement;
     }
 

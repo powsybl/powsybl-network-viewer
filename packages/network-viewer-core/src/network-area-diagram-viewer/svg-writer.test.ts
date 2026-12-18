@@ -10,6 +10,7 @@ import '../../../../global.d.ts';
 
 import IEEE14CdfNetworkMetadata from '../resources/test-data/nad-ieee14cdf-solved_metadata.json';
 import FourSubstationsNetworkCustomStyleMetadata from '../resources/test-data/nad-four-substations_custom_metadata.json';
+import ScadaNetworkMetadata from '../resources/test-data/nad-scada_metadata.json';
 import EurostagNetworkMetadata from '../resources/test-data/nad-eurostag-tutorial-example1_metadata.json';
 import IEEE9NetworkMetadata from '../resources/test-data/nad-ieee9-zeroimpedance-cdf_metadata.json';
 import FourSubstationsNetworkMetadata from '../resources/test-data/nad-four-substations_metadata.json';
@@ -29,6 +30,12 @@ test('testIEEE14CdfNetwork', () => {
 test('testFourSubstationsNetworkCustomStyle', () => {
     const actual = new SvgWriter(FourSubstationsNetworkCustomStyleMetadata).getSvg({ width: 0, height: 0 });
     const expected = getSvgFromFile('../resources/test-data/nad-four-substations_custom.svg');
+    expect(actual).toEqualSvg(expected, { epsilon: 0.1 });
+});
+
+test('testScadaNetworkFilled', () => {
+    const actual = new SvgWriter(ScadaNetworkMetadata, undefined, undefined, true).getSvg({ width: 0, height: 0 });
+    const expected = getSvgFromFile('../resources/test-data/nad-scada-filled.svg');
     expect(actual).toEqualSvg(expected, { epsilon: 0.1 });
 });
 
