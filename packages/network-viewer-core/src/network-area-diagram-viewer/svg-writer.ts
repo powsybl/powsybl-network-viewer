@@ -7,18 +7,26 @@
  */
 
 import { Point } from '@svgdotjs/svg.js';
-import { BusNodeMetadata, DiagramMetadata, EdgeInfoMetadata, EdgeMetadata, NodeMetadata } from './diagram-metadata';
+import {
+    BusNodeMetadata,
+    DiagramMetadata,
+    EdgeInfoMetadata,
+    EdgeMetadata,
+    InjectionMetadata,
+    NodeMetadata,
+} from './diagram-metadata';
 import * as DiagramUtils from './diagram-utils';
 import { SvgParameters } from './svg-parameters';
 import * as MetadataUtils from './metadata-utils';
 import { EdgeRouter } from './edge-router';
-import { EdgeType } from './diagram-types';
+import { EdgeType, LabelData } from './diagram-types';
 import * as SvgUtils from './svg-utils';
 import { LibraryComponent } from './library-component';
 import DefaultLibraryComponents from '../resources/default-library/components.json';
 import * as ComponentUtils from './component-utils';
 
 export class SvgWriter {
+    static readonly SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
     static readonly NODES_CLASS = 'nad-vl-nodes';
     static readonly BUS_CLASS = 'nad-busnode';
     static readonly EDGES_CLASS = 'nad-branch-edges';
@@ -26,6 +34,7 @@ export class SvgWriter {
     static readonly THREEWT_EDGES_CLASS = 'nad-3wt-edges';
     static readonly TEXT_NODES_CLASS = 'nad-text-nodes';
     static readonly TEXT_EDGES_CLASS = 'nad-text-edges';
+    static readonly INJECTIONS_CLASS = 'nad-injections';
     static readonly EDGE_CLASS = 'nad-edge-path';
     static readonly HVDC_EDGE_CLASS = 'nad-hvdc-edge';
     static readonly BOUNDARY_LINE_EDGE_CLASS = 'nad-boundary-line-edge';
@@ -47,13 +56,17 @@ export class SvgWriter {
         2: 'TWO',
         3: 'THREE',
     };
+
     componentLibrary: LibraryComponent[] = DefaultLibraryComponents;
     urlResolver: ((fileName: string) => string) | undefined = undefined;
+
+    fillEmptyElements: boolean | undefined;
 
     constructor(
         diagramMetadata: DiagramMetadata,
         componentLibrary?: LibraryComponent[],
-        urlResolver?: (fileName: string) => string
+        urlResolver?: (fileName: string) => string,
+        fillEmptyElements?: boolean
     ) {
         this.diagramMetadata = diagramMetadata;
         this.svgParameters = new SvgParameters(this.diagramMetadata.svgParameters);
@@ -65,6 +78,7 @@ export class SvgWriter {
         }
         // get edge router, for computing edges points
         this.edgeRouter = new EdgeRouter(this.diagramMetadata);
+        this.fillEmptyElements = fillEmptyElements;
     }
 
     public getSvg(textBoxSize?: { width: number; height: number }): string {
@@ -102,12 +116,15 @@ export class SvgWriter {
         // reset possibly stored transformers data
         this.threeWindingsTransformers = [];
         this.threeWindingsTransformerEdges = [];
-        // add nodes
-        svg.appendChild(this.getNodes());
-        // add edges and infos
+        // add nodes and injections
+        const nodesAndInjectionsAndInfos = this.getNodesAndInjectionsAndInfos();
+        svg.appendChild(nodesAndInjectionsAndInfos.nodes);
+        if (nodesAndInjectionsAndInfos.injections.hasChildNodes()) {
+            svg.appendChild(nodesAndInjectionsAndInfos.injections);
+        }
+        // add edges
         const edgesAndInfos = this.getEdgesAndInfos();
         svg.appendChild(edgesAndInfos.edges);
-        svg.appendChild(edgesAndInfos.edgeInfos);
         // add 3wt edges
         if (this.threeWindingsTransformerEdges.length > 0) {
             svg.appendChild(this.getThreeWTEdges(this.threeWindingsTransformerEdges));
@@ -116,6 +133,12 @@ export class SvgWriter {
         if (this.threeWindingsTransformers.length > 0) {
             svg.appendChild(this.getThreeWTs(this.threeWindingsTransformers));
         }
+        // add edges infos
+        // append injections infos
+        nodesAndInjectionsAndInfos.infos.forEach((info) => {
+            edgesAndInfos.edgeInfos.appendChild(info);
+        });
+        svg.appendChild(edgesAndInfos.edgeInfos);
         // add text nodes and edges
         const textNodeAndEdges = this.getTextNodesAndEdges();
         svg.appendChild(textNodeAndEdges.textEdges);
@@ -130,7 +153,7 @@ export class SvgWriter {
     }
 
     private getSvgRootElement(textBoxSize?: { width: number; height: number }): SVGSVGElement {
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        const svg = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'svg');
         const viewBoxAndDimensions = MetadataUtils.getViewBoxAndDimensions(
             this.diagramMetadata.nodes,
             this.diagramMetadata.textNodes,
@@ -153,26 +176,40 @@ export class SvgWriter {
         return svg;
     }
 
-    private getNodes(): SVGGElement {
+    private getNodesAndInjectionsAndInfos(): { nodes: SVGGElement; injections: SVGGElement; infos: SVGGElement[] } {
         // create g nodes element
-        const gNodesElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const gNodesElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
         gNodesElement.classList.add(SvgWriter.NODES_CLASS);
+        // create g injections element
+        const gInjectionsElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
+        gInjectionsElement.classList.add(SvgWriter.INJECTIONS_CLASS);
+        // create injection infos elements list
+        let injectionsInfos: SVGGElement[] = [];
         // add nodes
         this.diagramMetadata.nodes.forEach((node) => {
             if (!node.invisible) {
                 if (MetadataUtils.isThreeWTNode(node)) {
                     this.threeWindingsTransformers.push(node);
                 } else {
-                    gNodesElement.appendChild(this.getNode(node));
+                    const nodeAndInjectionAndInfos = this.getNodeAndInjectionAndInfos(node);
+                    gNodesElement.appendChild(nodeAndInjectionAndInfos.node);
+                    if (nodeAndInjectionAndInfos.injection.hasChildNodes()) {
+                        gInjectionsElement.appendChild(nodeAndInjectionAndInfos.injection);
+                    }
+                    injectionsInfos = injectionsInfos.concat(nodeAndInjectionAndInfos.infos);
                 }
             }
         });
-        return gNodesElement;
+        return { nodes: gNodesElement, injections: gInjectionsElement, infos: injectionsInfos };
     }
 
-    private getNode(node: NodeMetadata): SVGGElement {
+    private getNodeAndInjectionAndInfos(node: NodeMetadata): {
+        node: SVGGElement;
+        injection: SVGGElement;
+        infos: SVGGElement[];
+    } {
         // create node
-        const gNodeElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const gNodeElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
         gNodeElement.id = node.svgId;
         if (MetadataUtils.isBoundaryNode(node)) {
             gNodeElement.classList.add(SvgWriter.BOUNDARY_BUS_CLASS);
@@ -182,9 +219,14 @@ export class SvgWriter {
             'transform',
             'translate(' + DiagramUtils.getFormattedPoint(new Point(node.x, node.y)) + ')'
         );
+        // create injection
+        const gInjectionNodeElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
+        SvgUtils.addCssClasses(gInjectionNodeElement, node.classes);
+        // create injection infos elements list
+        const injectionsInfos: SVGGElement[] = [];
         // add buses
         if (node.unknownBus) {
-            const circleElement = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            const circleElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'circle');
             circleElement.classList.add(SvgWriter.UNKNOWN_BUS_CLASS);
             circleElement.setAttribute(
                 'r',
@@ -192,23 +234,41 @@ export class SvgWriter {
                     this.svgParameters.getVoltageLevelCircleRadius() + this.svgParameters.getUnknownBusNodeExtraRadius()
                 )
             );
+            if (this.fillEmptyElements) {
+                this.fillEmptyElement(circleElement);
+            }
             gNodeElement.appendChild(circleElement);
         } else {
             const busNodes = MetadataUtils.getBusNodesMetadata(node.svgId, this.diagramMetadata.busNodes);
             const busEgdes = MetadataUtils.getBusEdgesMetadata(node.svgId, this.diagramMetadata.edges);
-            const traversingBusEdgesAngles: number[] = [];
+            const traversingBusAngles: number[] = [];
             busNodes.forEach((busNode) => {
-                gNodeElement.appendChild(this.getBusNode(busNode, node, traversingBusEdgesAngles));
-                this.addBusEdgeAngles(node, busNode, busEgdes.get(busNode.svgId) ?? [], traversingBusEdgesAngles);
+                gNodeElement.appendChild(this.getBusNode(busNode, node, traversingBusAngles));
+                this.addBusEdgeAngles(node, busNode, busEgdes.get(busNode.svgId) ?? [], traversingBusAngles);
+                if (this.diagramMetadata.injections) {
+                    const injections: InjectionMetadata[] = MetadataUtils.getInjectionMetadata(
+                        node.svgId,
+                        busNode.svgId,
+                        this.diagramMetadata.injections
+                    );
+                    if (injections.length > 0) {
+                        this.addBusNodeInjections(gInjectionNodeElement, injections, busNode, injectionsInfos);
+                        this.addBusInjectionAngles(injections, traversingBusAngles);
+                    }
+                }
             });
         }
-        return gNodeElement;
+        return { node: gNodeElement, injection: gInjectionNodeElement, infos: injectionsInfos };
     }
 
-    private getBusNode(busNode: BusNodeMetadata, node: NodeMetadata, traversingBusEdgesAngles: number[]): SVGElement {
+    private fillEmptyElement(element: SVGCircleElement) {
+        element.style.fill = '#0000';
+    }
+
+    private getBusNode(busNode: BusNodeMetadata, node: NodeMetadata, traversingBusAngles: number[]): SVGElement {
         const nodeRadius = MetadataUtils.getNodeRadius(busNode, node, this.svgParameters);
         if (MetadataUtils.isBoundaryNode(node)) {
-            const pathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            const pathElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'path');
             pathElement.id = busNode.svgId;
             SvgUtils.addCssClasses(pathElement, busNode.classes, SvgWriter.BUS_CLASS);
             SvgUtils.addElementStyle(pathElement, busNode.style);
@@ -220,18 +280,18 @@ export class SvgWriter {
             pathElement.setAttribute('d', path);
             return pathElement;
         } else if (busNode.index == 0) {
-            const circleElement = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            const circleElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'circle');
             circleElement.id = busNode.svgId;
             SvgUtils.addCssClasses(circleElement, busNode.classes, SvgWriter.BUS_CLASS);
             SvgUtils.addElementStyle(circleElement, busNode.style);
             circleElement.setAttribute('r', DiagramUtils.getFormattedValue(nodeRadius.busOuterRadius));
             return circleElement;
         } else {
-            const pathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            const pathElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'path');
             pathElement.id = busNode.svgId;
             SvgUtils.addCssClasses(pathElement, busNode.classes, SvgWriter.BUS_CLASS);
             SvgUtils.addElementStyle(pathElement, busNode.style);
-            const edgeAngles = DiagramUtils.getSortedAnglesWithWrapAround(traversingBusEdgesAngles);
+            const edgeAngles = DiagramUtils.getSortedAnglesWithWrapAround(traversingBusAngles);
             const path: string = DiagramUtils.getFragmentedAnnulusPath(
                 edgeAngles,
                 nodeRadius,
@@ -246,11 +306,13 @@ export class SvgWriter {
         node: NodeMetadata,
         busNode: BusNodeMetadata,
         busEdges: EdgeMetadata[],
-        traversingBusEdgesAngles: number[]
+        traversingBusAngles: number[]
     ) {
         busEdges.forEach((edge) => {
             let angle: number | undefined = undefined;
-            if (edge.node1 == edge.node2) {
+            if (MetadataUtils.isThreeWTEdge(edge)) {
+                angle = this.edgeRouter?.getThreeWTEdgeAngle(edge.svgId);
+            } else if (edge.node1 == edge.node2) {
                 if (busNode.svgId == edge.busNode1) {
                     angle = this.edgeRouter?.getEdgeAngle(edge.svgId, '1');
                 } else if (busNode.svgId == edge.busNode2) {
@@ -260,17 +322,95 @@ export class SvgWriter {
                 angle = this.edgeRouter?.getEdgeAngle(edge.svgId, node.svgId == edge.node1 ? '1' : '2');
             }
             if (angle) {
-                traversingBusEdgesAngles.push(angle);
+                traversingBusAngles.push(angle);
             }
         });
     }
 
+    private addBusInjectionAngles(injections: InjectionMetadata[], traversingBusAngles: number[]) {
+        injections.forEach((injection) => {
+            const angle: number | undefined = this.edgeRouter?.getInjectionAngle(injection.svgId);
+            if (angle) {
+                traversingBusAngles.push(angle);
+            }
+        });
+    }
+
+    private addBusNodeInjections(
+        gInjectionNodeElement: SVGGElement,
+        injections: InjectionMetadata[],
+        busNode: BusNodeMetadata,
+        injectionsInfos: SVGGElement[]
+    ) {
+        const gInjectionBusElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
+        SvgUtils.addCssClasses(gInjectionBusElement, busNode.classes);
+        gInjectionNodeElement.appendChild(gInjectionBusElement);
+
+        injections.forEach((injection) => {
+            const gInjectionElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
+            gInjectionElement.id = injection.svgId;
+            SvgUtils.addCssClasses(gInjectionElement, injection.classes);
+            SvgUtils.addElementStyle(gInjectionElement, injection.style);
+            const points = this.edgeRouter?.getInjectionEdgePoints(injection.svgId);
+            if (points) {
+                gInjectionElement.appendChild(this.getInjectionEdge(points));
+                gInjectionElement.appendChild(this.getInjectionIcon(points, injection.componentType));
+            }
+            gInjectionBusElement.appendChild(gInjectionElement);
+
+            if (injection.edgeInfo) {
+                injectionsInfos.push(this.getInjectionInfo(injection.svgId, injection.edgeInfo));
+            }
+        });
+    }
+
+    private getInjectionEdge(points: Point[]): SVGPolylineElement {
+        const polylineInjectionEdgeElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'polyline');
+        polylineInjectionEdgeElement.classList.add(SvgWriter.EDGE_CLASS);
+        polylineInjectionEdgeElement.setAttribute('points', DiagramUtils.getFormattedPolyline(points));
+        return polylineInjectionEdgeElement;
+    }
+
+    private getInjectionIcon(points: Point[], componentType: string): SVGGElement {
+        const gInjectionIconElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
+
+        const injectionCircleElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'circle');
+        // Calculate the center of the injection circle:
+        // - points[0] and points[1] define the injection edge
+        // - points[0] is the junction between the edge and the circle's perimeter we are trying to create
+        // - points[1] is the other point of the edge, it is used to get the direction vector from points[0] to points[1]
+        // - The negative radius is used to get the opposite direction from the vector 0 -> 1 (so we get vector 1 -> 0), going from 0 we use that to place the center of the circle
+        const circleCenter = DiagramUtils.getPointAtDistance(
+            points[1],
+            points[0],
+            -this.svgParameters.getInjectionCircleRadius()
+        );
+        injectionCircleElement.setAttribute('cx', DiagramUtils.getFormattedValue(circleCenter.x));
+        injectionCircleElement.setAttribute('cy', DiagramUtils.getFormattedValue(circleCenter.y));
+        injectionCircleElement.setAttribute(
+            'r',
+            DiagramUtils.getFormattedValue(this.svgParameters.getInjectionCircleRadius())
+        );
+        gInjectionIconElement.appendChild(injectionCircleElement);
+
+        gInjectionIconElement.appendChild(this.getComponentElement(componentType, circleCenter));
+
+        return gInjectionIconElement;
+    }
+
+    private getInjectionInfo(injectionId: string, info: EdgeInfoMetadata): SVGGElement {
+        const infoPoint = this.edgeRouter?.getInjectionInfoPoint(injectionId);
+        const infoAngle = this.edgeRouter?.getInjectionInfoAngle(injectionId);
+        const labelData = this.edgeRouter?.getInjectionLabelData(injectionId);
+        return this.getInfoElement(info, infoPoint, infoAngle, labelData);
+    }
+
     private getEdgesAndInfos(): { edges: SVGGElement; edgeInfos: SVGGElement } {
         // create g edges element
-        const gEdgesElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const gEdgesElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
         gEdgesElement.classList.add(SvgWriter.EDGES_CLASS);
         // create g edge infos element
-        const gEdgeInfosElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const gEdgeInfosElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
         gEdgeInfosElement.classList.add(SvgWriter.EDGE_INFOS_CLASS);
         // add edges
         this.diagramMetadata.edges.forEach((edge) => {
@@ -279,10 +419,10 @@ export class SvgWriter {
             } else {
                 gEdgesElement.appendChild(this.getEdge(edge));
                 if (edge.edgeInfo1 && !edge.invisible1) {
-                    gEdgeInfosElement.appendChild(this.getEdgeSideInfo(edge, '1', edge.edgeInfo1));
+                    gEdgeInfosElement.appendChild(this.getEdgeSideInfo(edge.svgId, '1', edge.edgeInfo1));
                 }
                 if (edge.edgeInfo2 && !edge.invisible2) {
-                    gEdgeInfosElement.appendChild(this.getEdgeSideInfo(edge, '2', edge.edgeInfo2));
+                    gEdgeInfosElement.appendChild(this.getEdgeSideInfo(edge.svgId, '2', edge.edgeInfo2));
                 }
                 if (edge.edgeInfoMiddle) {
                     gEdgeInfosElement.appendChild(this.getEdgeMiddleInfo(edge, edge.edgeInfoMiddle));
@@ -294,7 +434,7 @@ export class SvgWriter {
 
     private getEdge(edge: EdgeMetadata): SVGGElement {
         const edgeType = MetadataUtils.getEdgeType(edge);
-        const gEdgeElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const gEdgeElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
         gEdgeElement.id = edge.svgId;
         if (DiagramUtils.isHVDCLineEdge(edgeType)) {
             gEdgeElement.classList.add(SvgWriter.HVDC_EDGE_CLASS);
@@ -325,13 +465,13 @@ export class SvgWriter {
         style: string | undefined
     ): SVGPolylineElement | SVGPathElement {
         if (edge.node1 == edge.node2) {
-            const pathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            const pathElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'path');
             SvgUtils.addCssClasses(pathElement, cssClasses, SvgWriter.EDGE_CLASS);
             SvgUtils.addElementStyle(pathElement, style);
             pathElement.setAttribute('d', DiagramUtils.getHalfLoopPath(points));
             return pathElement;
         } else {
-            const polylineElement = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+            const polylineElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'polyline');
             SvgUtils.addCssClasses(polylineElement, cssClasses, SvgWriter.EDGE_CLASS);
             SvgUtils.addElementStyle(polylineElement, style);
             polylineElement.setAttribute('points', DiagramUtils.getFormattedPolyline(points));
@@ -345,7 +485,7 @@ export class SvgWriter {
         points2: Point[] | undefined,
         edgeType: EdgeType
     ): SVGGElement {
-        const gTranformerElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const gTranformerElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
         if (points1) {
             gTranformerElement.appendChild(this.getTransformerWinding(points1, edge.classes1, edge.style1));
         }
@@ -363,7 +503,7 @@ export class SvgWriter {
         cssClasses: string[] | undefined,
         style: string | undefined
     ): SVGCircleElement {
-        const transformerCircleElement = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        const transformerCircleElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'circle');
         SvgUtils.addCssClasses(transformerCircleElement, cssClasses, SvgWriter.WINDING_CLASS);
         SvgUtils.addElementStyle(transformerCircleElement, style);
         const circleCenter = DiagramUtils.getPointAtDistance(
@@ -377,11 +517,14 @@ export class SvgWriter {
             'r',
             DiagramUtils.getFormattedValue(this.svgParameters.getTransformerCircleRadius())
         );
+        if (this.fillEmptyElements) {
+            this.fillEmptyElement(transformerCircleElement);
+        }
         return transformerCircleElement;
     }
 
     private getTransformerArrow(points1: Point[] | undefined, points2: Point[] | undefined): SVGPathElement {
-        const arrowPathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        const arrowPathElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'path');
         arrowPathElement.classList.add(SvgWriter.PST_CLASS);
         const matrix: string = DiagramUtils.getTransformerArrowMatrixString(
             points1,
@@ -394,8 +537,8 @@ export class SvgWriter {
     }
 
     private getHVDCLine(points: Point[]): SVGGElement {
-        const gHVDCLineElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-        const polylineElement = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+        const gHVDCLineElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
+        const polylineElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'polyline');
         polylineElement.classList.add(SvgWriter.HVDC_CLASS);
         const csPoints = DiagramUtils.getConverterStationPoints(points, this.svgParameters.getConverterStationWidth());
         polylineElement.setAttribute('points', DiagramUtils.getFormattedPolyline(csPoints));
@@ -405,7 +548,7 @@ export class SvgWriter {
 
     private getThreeWTEdges(threeWTEdges: EdgeMetadata[]): SVGGElement {
         // create g 3wt edges element
-        const gThreeWTEdgesElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const gThreeWTEdgesElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
         gThreeWTEdgesElement.classList.add(SvgWriter.THREEWT_EDGES_CLASS);
         // add 3wt edges
         threeWTEdges.forEach((edge) => {
@@ -418,7 +561,7 @@ export class SvgWriter {
     }
 
     private getThreeWTEdge(edge: EdgeMetadata, points: Point[]): SVGGElement {
-        const gThreeWTEdgeElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const gThreeWTEdgeElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
         gThreeWTEdgeElement.id = edge.svgId;
         SvgUtils.addCssClasses(gThreeWTEdgeElement, edge.classes1);
         gThreeWTEdgeElement.appendChild(this.getThreeWTPolyline(points));
@@ -426,7 +569,7 @@ export class SvgWriter {
     }
 
     private getThreeWTPolyline(points: Point[]): SVGPolylineElement {
-        const polylineElement = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+        const polylineElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'polyline');
         polylineElement.classList.add(SvgWriter.EDGE_CLASS);
         polylineElement.setAttribute('points', DiagramUtils.getFormattedPolyline(points));
         return polylineElement;
@@ -434,7 +577,7 @@ export class SvgWriter {
 
     private getThreeWTs(threeWTs: NodeMetadata[]): SVGGElement {
         // create g 3wts element
-        const gThreeWTsElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const gThreeWTsElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
         gThreeWTsElement.classList.add(SvgWriter.THREEWTS_CLASS);
         // add 3wts
         threeWTs.forEach((threeWT) => {
@@ -447,7 +590,7 @@ export class SvgWriter {
 
     private getThreeWT(threeWT: NodeMetadata): SVGGElement {
         // create 3wt
-        const gThreeWTElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const gThreeWTElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
         gThreeWTElement.id = threeWT.svgId;
         gThreeWTElement.setAttribute(
             'transform',
@@ -481,7 +624,7 @@ export class SvgWriter {
         points: Point[],
         cssClasses: string[] | undefined
     ): SVGCircleElement {
-        const transformerCircleElement = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        const transformerCircleElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'circle');
         SvgUtils.addCssClasses(transformerCircleElement, cssClasses, SvgWriter.WINDING_CLASS);
         const circleCenter = DiagramUtils.getPointAtDistance(
             points[1],
@@ -494,6 +637,9 @@ export class SvgWriter {
             'r',
             DiagramUtils.getFormattedValue(this.svgParameters.getTransformerCircleRadius())
         );
+        if (this.fillEmptyElements) {
+            this.fillEmptyElement(transformerCircleElement);
+        }
         return transformerCircleElement;
     }
 
@@ -503,7 +649,7 @@ export class SvgWriter {
         side: string,
         cssClasses: string[] | undefined
     ): SVGPathElement {
-        const arrowPathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        const arrowPathElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'path');
         SvgUtils.addCssClasses(arrowPathElement, cssClasses, SvgWriter.WINDING_CLASS);
         const matrix: string = DiagramUtils.getThreeWTArrowMatrixString(
             threeWTPoint,
@@ -516,28 +662,38 @@ export class SvgWriter {
         return arrowPathElement;
     }
 
-    private getEdgeSideInfo(edge: EdgeMetadata, side: string, info: EdgeInfoMetadata): SVGGElement {
+    private getEdgeSideInfo(edgeId: string, side: string, info: EdgeInfoMetadata): SVGGElement {
+        const infoPoint = this.edgeRouter?.getEdgeSideinfoPoint(edgeId, side);
+        const infoAngle = this.edgeRouter?.getEdgeSideInfoAngle(edgeId, side);
+        const labelData = this.edgeRouter?.getEdgeSideLabelData(edgeId, side);
+        return this.getInfoElement(info, infoPoint, infoAngle, labelData);
+    }
+
+    private getInfoElement(
+        info: EdgeInfoMetadata,
+        infoPoint: Point | undefined,
+        infoAngle: number | undefined,
+        labelData: LabelData | undefined
+    ): SVGGElement {
         // create info element
-        const gEdgeInfoElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-        gEdgeInfoElement.id = info.svgId;
-        const infoPoint = this.edgeRouter?.getEdgeSideinfoPoint(edge.svgId, side);
+        const gInfoElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
+        gInfoElement.id = info.svgId;
         if (infoPoint) {
-            gEdgeInfoElement.setAttribute('transform', 'translate(' + DiagramUtils.getFormattedPoint(infoPoint) + ')');
+            gInfoElement.setAttribute('transform', 'translate(' + DiagramUtils.getFormattedPoint(infoPoint) + ')');
         }
         if (info.componentType) {
-            gEdgeInfoElement.appendChild(this.getEdgeInfoComponent(info.componentType));
+            gInfoElement.appendChild(this.getComponentElement(info.componentType));
         } else {
             // add arrows
-            this.addEdgeInfoArrows(gEdgeInfoElement, info, this.edgeRouter?.getEdgeSideInfoAngle(edge.svgId, side));
+            this.addEdgeInfoArrows(gInfoElement, info, infoAngle);
         }
         // add labels
-        const labelData = this.edgeRouter?.getEdgeSideLabelData(edge.svgId, side);
-        if (labelData === undefined) return gEdgeInfoElement;
+        if (labelData === undefined) return gInfoElement;
         const factor: number =
             info.directionA && info.directionB ? this.svgParameters.getDoubleArrowShiftFactorText() : 1;
         // add labelB element
         if (info.labelB) {
-            gEdgeInfoElement.appendChild(
+            gInfoElement.appendChild(
                 this.getEdgeInfoLabel(
                     labelData.angle,
                     labelData.external.shift * factor,
@@ -549,7 +705,7 @@ export class SvgWriter {
         }
         // add labelA element
         if (info.labelA) {
-            gEdgeInfoElement.appendChild(
+            gInfoElement.appendChild(
                 this.getEdgeInfoLabel(
                     labelData.angle,
                     labelData.internal.shift * factor,
@@ -559,23 +715,26 @@ export class SvgWriter {
                 )
             );
         }
-        return gEdgeInfoElement;
+        return gInfoElement;
     }
 
-    private getEdgeInfoComponent(componentType: string): SVGGElement {
+    private getComponentElement(componentType: string, initTrans?: Point): SVGGElement {
         const component = ComponentUtils.getComponent(this.componentLibrary, componentType);
-        const edgeInfoComponent = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const gComponentElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
         if (component) {
-            const trans = new Point(-component.size.width / 2, -component.size.height / 2);
-            edgeInfoComponent.setAttribute('transform', 'translate(' + DiagramUtils.getFormattedPoint(trans) + ')');
-            edgeInfoComponent.classList.add(component.styleClass);
+            const trans = new Point(
+                (initTrans?.x ?? 0) - component.size.width / 2,
+                (initTrans?.y ?? 0) - component.size.height / 2
+            );
+            gComponentElement.setAttribute('transform', 'translate(' + DiagramUtils.getFormattedPoint(trans) + ')');
+            gComponentElement.classList.add(component.styleClass);
             component.subComponents.forEach((subComponent) => {
                 void ComponentUtils.getComponentPath(subComponent.fileName, this.urlResolver).then((path) => {
-                    edgeInfoComponent.appendChild(path);
+                    gComponentElement.appendChild(path);
                 });
             });
         }
-        return edgeInfoComponent;
+        return gComponentElement;
     }
 
     private addEdgeInfoArrows(
@@ -605,7 +764,7 @@ export class SvgWriter {
         type: string | undefined,
         shift: number | undefined
     ): SVGPathElement {
-        const edgeInfoArrowElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        const edgeInfoArrowElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'path');
         if (arrowAngle !== undefined) {
             let arrowString: string = 'rotate(' + DiagramUtils.getFormattedValue(arrowAngle) + ')';
             if (shift) {
@@ -635,7 +794,7 @@ export class SvgWriter {
         label: string | undefined,
         type: string | undefined
     ): SVGTextElement {
-        const edgeInfoLabelElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        const edgeInfoLabelElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'text');
         edgeInfoLabelElement.textContent = DiagramUtils.getFormattedInfoLabel(label, type, this.svgParameters);
         edgeInfoLabelElement.setAttribute('transform', 'rotate(' + DiagramUtils.getFormattedValue(angle) + ')');
         edgeInfoLabelElement.setAttribute('x', DiagramUtils.getFormattedValue(shift));
@@ -650,7 +809,7 @@ export class SvgWriter {
     }
 
     private getEdgeMiddleInfo(edge: EdgeMetadata, info: EdgeInfoMetadata): SVGGElement {
-        const gEdgeMiddleInfoElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const gEdgeMiddleInfoElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
         gEdgeMiddleInfoElement.id = info.svgId;
         const middleInfoPoint = this.edgeRouter?.getEdgeMiddleInfoPoint(edge.svgId);
         if (middleInfoPoint) {
@@ -660,13 +819,13 @@ export class SvgWriter {
             );
         }
         if (info.componentType) {
-            gEdgeMiddleInfoElement.appendChild(this.getEdgeInfoComponent(info.componentType));
+            gEdgeMiddleInfoElement.appendChild(this.getComponentElement(info.componentType));
         } else {
             // add arrows
             this.addEdgeInfoArrows(gEdgeMiddleInfoElement, info, this.edgeRouter?.getEdgeMiddleInfoAngle(edge.svgId));
         }
         // add labels
-        let x = 0;
+        let shift = 0;
         let style: string | undefined = 'text-anchor:middle';
         const labelData = this.edgeRouter?.getEdgeMiddleLabelData(edge.svgId);
         if (labelData === undefined) return gEdgeMiddleInfoElement;
@@ -683,14 +842,14 @@ export class SvgWriter {
                     info.infoTypeB
                 )
             );
-            x = labelData.internal.shift * factor;
+            shift = labelData.internal.shift * factor;
             style = labelData.internal.style;
         }
         // add labelA element
         gEdgeMiddleInfoElement.appendChild(
             this.getEdgeInfoLabel(
                 labelData.angle,
-                x,
+                shift,
                 style,
                 info.labelA ?? info.labelB,
                 info.infoTypeA ?? info.infoTypeB
@@ -701,10 +860,10 @@ export class SvgWriter {
 
     private getTextNodesAndEdges(): { textNodes: SVGGElement; textEdges: SVGGElement } {
         // create text nodes g element
-        const textNodesGElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const textNodesGElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
         textNodesGElement.classList.add(SvgWriter.TEXT_NODES_CLASS);
         // create text edges g element
-        const textEdgesGElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const textEdgesGElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'g');
         textEdgesGElement.classList.add(SvgWriter.TEXT_EDGES_CLASS);
         // create text nodes and edges
         this.diagramMetadata.textNodes.forEach((textNode) => {

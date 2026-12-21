@@ -92,6 +92,9 @@ export class SvgParameters {
     static readonly FIXED_HEIGHT_DEFAULT = -1;
     static readonly FIXED_SCALE_DEFAULT = 0.2;
     static readonly SVG_WIDTH_AND_HEIGHT_ADDED_DEFAULT = false;
+    static readonly INJECTION_EDGE_LENGTH_DEFAULT = 145;
+    static readonly INJECTION_APERTURE_DEFAULT = 10;
+    static readonly INJECTION_CIRCLE_RADIUS_DEFAULT = 25;
 
     svgParametersMetadata: SvgParametersMetadata | undefined;
 
@@ -243,5 +246,17 @@ export class SvgParameters {
 
     public getSvgWidthAndHeightAdded(): boolean {
         return this.svgParametersMetadata?.svgWidthAndHeightAdded ?? SvgParameters.SVG_WIDTH_AND_HEIGHT_ADDED_DEFAULT;
+    }
+
+    public getInjectionEdgeLength(): number {
+        return this.svgParametersMetadata?.injectionEdgeLength ?? SvgParameters.INJECTION_EDGE_LENGTH_DEFAULT;
+    }
+
+    public getInjectionAperture(): number {
+        return this.svgParametersMetadata?.injectionAperture ?? SvgParameters.INJECTION_APERTURE_DEFAULT;
+    }
+
+    public getInjectionCircleRadius(): number {
+        return this.svgParametersMetadata?.injectionCircleRadius ?? SvgParameters.INJECTION_CIRCLE_RADIUS_DEFAULT;
     }
 }
