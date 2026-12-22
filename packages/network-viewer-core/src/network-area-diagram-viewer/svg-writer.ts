@@ -87,13 +87,17 @@ export class SvgWriter {
         return new XMLSerializer().serializeToString(baseSvg.xmlDoc);
     }
 
-    public getEmptySvg(): string {
-        const vb = MetadataUtils.getViewBox(
+    public getEmptySvg(textBoxSize?: { width: number; height: number }): string {
+        const vbd = MetadataUtils.getViewBoxAndDimensions(
             this.diagramMetadata.nodes,
             this.diagramMetadata.textNodes,
-            this.svgParameters
+            this.svgParameters,
+            textBoxSize
         );
-        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.x} ${vb.y} ${vb.width} ${vb.height}"></svg>`;
+        if (this.svgParameters.getSvgWidthAndHeightAdded()) {
+            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbd.viewBox.x} ${vbd.viewBox.y} ${vbd.viewBox.width} ${vbd.viewBox.height}" width="${vbd.width}" height="${vbd.height}" ></svg>`;
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbd.viewBox.x} ${vbd.viewBox.y} ${vbd.viewBox.width} ${vbd.viewBox.height}"></svg>`;
     }
 
     private createBaseSvg(textBoxSize?: { width: number; height: number }): {
@@ -109,6 +113,9 @@ export class SvgWriter {
     }
 
     public addSvgContent(svg: SVGSVGElement) {
+        // reset possibly stored transformers data
+        this.threeWindingsTransformers = [];
+        this.threeWindingsTransformerEdges = [];
         // add nodes and injections
         const nodesAndInjectionsAndInfos = this.getNodesAndInjectionsAndInfos();
         svg.appendChild(nodesAndInjectionsAndInfos.nodes);
@@ -147,13 +154,25 @@ export class SvgWriter {
 
     private getSvgRootElement(textBoxSize?: { width: number; height: number }): SVGSVGElement {
         const svg = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'svg');
-        const viewBox = MetadataUtils.getViewBox(
+        const viewBoxAndDimensions = MetadataUtils.getViewBoxAndDimensions(
             this.diagramMetadata.nodes,
             this.diagramMetadata.textNodes,
             this.svgParameters,
             textBoxSize
         );
-        svg.setAttribute('viewBox', [viewBox.x, viewBox.y, viewBox.width, viewBox.height].join(' '));
+        svg.setAttribute(
+            'viewBox',
+            [
+                viewBoxAndDimensions.viewBox.x,
+                viewBoxAndDimensions.viewBox.y,
+                viewBoxAndDimensions.viewBox.width,
+                viewBoxAndDimensions.viewBox.height,
+            ].join(' ')
+        );
+        if (this.svgParameters.getSvgWidthAndHeightAdded()) {
+            svg.setAttribute('width', viewBoxAndDimensions.width + '');
+            svg.setAttribute('height', viewBoxAndDimensions.height + '');
+        }
         return svg;
     }
 
@@ -746,7 +765,7 @@ export class SvgWriter {
         shift: number | undefined
     ): SVGPathElement {
         const edgeInfoArrowElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'path');
-        if (arrowAngle) {
+        if (arrowAngle !== undefined) {
             let arrowString: string = 'rotate(' + DiagramUtils.getFormattedValue(arrowAngle) + ')';
             if (shift) {
                 arrowString += ' translate(' + DiagramUtils.getFormattedPoint(new Point(0, shift)) + ')';
@@ -776,7 +795,7 @@ export class SvgWriter {
         type: string | undefined
     ): SVGTextElement {
         const edgeInfoLabelElement = document.createElementNS(SvgWriter.SVG_NAMESPACE, 'text');
-        edgeInfoLabelElement.innerHTML = DiagramUtils.getFormattedInfoLabel(label, type, this.svgParameters);
+        edgeInfoLabelElement.textContent = DiagramUtils.getFormattedInfoLabel(label, type, this.svgParameters);
         edgeInfoLabelElement.setAttribute('transform', 'rotate(' + DiagramUtils.getFormattedValue(angle) + ')');
         edgeInfoLabelElement.setAttribute('x', DiagramUtils.getFormattedValue(shift));
         if (style) {
@@ -828,7 +847,13 @@ export class SvgWriter {
         }
         // add labelA element
         gEdgeMiddleInfoElement.appendChild(
-            this.getEdgeInfoLabel(labelData.angle, shift, style, info.labelA, info.infoTypeA)
+            this.getEdgeInfoLabel(
+                labelData.angle,
+                shift,
+                style,
+                info.labelA ?? info.labelB,
+                info.infoTypeA ?? info.infoTypeB
+            )
         );
         return gEdgeMiddleInfoElement;
     }
