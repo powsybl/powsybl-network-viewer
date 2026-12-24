@@ -17,11 +17,13 @@ import * as MetadataUtils from './metadata-utils';
 import { EdgeType } from './diagram-types';
 
 describe('Test network-area-diagram-viewer', () => {
-    const container: HTMLDivElement = document.createElement('div');
+    let container: HTMLDivElement;
+    beforeEach(() => {
+        container = document.createElement('div');
+    });
+
     // SVG aren't loaded properly in DOM with Vitest. Has to be enriched...
     test('nad creation', () => {
-        const container: HTMLDivElement = document.createElement('div');
-
         const nadViewerParametersOptions: NadViewerParametersOptions = {
             minWidth: 0,
             minHeight: 0,
@@ -49,17 +51,18 @@ describe('Test network-area-diagram-viewer', () => {
         expect(nad.getSvgContent()).toBe('');
     });
 
+    const textNode: TextNodeMetadata = {
+        svgId: '0-textnode',
+        equipmentId: 'EQUIPMENT_ID_0',
+        vlNode: '0',
+        shiftX: 0,
+        shiftY: 0,
+        connectionShiftX: 0,
+        connectionShiftY: 0,
+    };
+
     test('bus legend should not be generated when empty', () => {
         const nadViewer: NetworkAreaDiagramViewer = new NetworkAreaDiagramViewer(container, '', null, null);
-        const textNode: TextNodeMetadata = {
-            svgId: '0-textnode',
-            equipmentId: 'EQUIPMENT_ID_0',
-            vlNode: '0',
-            shiftX: 0,
-            shiftY: 0,
-            connectionShiftX: 0,
-            connectionShiftY: 0,
-        };
         const node: NodeMetadata = {
             svgId: '0',
             equipmentId: 'EQUIPMENT_ID_0',
@@ -76,6 +79,40 @@ describe('Test network-area-diagram-viewer', () => {
         if (!buses) throw new Error('buses should be defined');
         expect(buses.length).toEqual(1); // only one Bus legend displayed since is not empty
         expect(buses[0]?.textContent).toEqual('400 kV');
+    });
+
+    test('legend boxes: bus nodes style attributes should be used, when defined in metadata', () => {
+        const nadViewer: NetworkAreaDiagramViewer = new NetworkAreaDiagramViewer(container, '', null, null);
+        const node: NodeMetadata = {
+            svgId: '0',
+            equipmentId: 'EQUIPMENT_ID_0',
+            x: 0,
+            y: 0,
+        };
+        const busNodes: BusNodeMetadata[] = [busNode(0, '400 kV', 'background:red; fill:red; stroke:black;')];
+        const legendBox = nadViewer['createLegendBox'](textNode, busNodes, node);
+        const busSquare = legendBox?.querySelector('.nad-legend-square');
+        expect(busSquare).toBeDefined();
+        expect(busSquare?.getAttribute('style')).toEqual('background:red; fill:red; stroke:black;');
+    });
+
+    test('legend boxes: node legendFooter should be used, when defined in metadata', () => {
+        const nadViewer: NetworkAreaDiagramViewer = new NetworkAreaDiagramViewer(container, '', null, null);
+        const node: NodeMetadata = {
+            svgId: '0',
+            equipmentId: 'EQUIPMENT_ID_0',
+            x: 0,
+            y: 0,
+            legendFooter: ['footer line 1', 'footer line 2'],
+        };
+
+        const busNodes: BusNodeMetadata[] = [busNode(0, '400 kV')];
+        const legendBox = nadViewer['createLegendBox'](textNode, busNodes, node);
+        const legendElements = legendBox?.querySelector('.nad-label-box')?.children;
+        expect(legendElements).toBeDefined();
+        if (!legendElements) throw new Error('legend elements should be defined');
+        const texts = Array.from(legendElements).map((child) => child.textContent);
+        expect(texts).toEqual(['EQUIPMENT_ID_0', '400 kV', 'footer line 1', 'footer line 2']);
     });
 
     test('moveNodeToCoordinates with the same position must not change edge connections', () => {
@@ -139,13 +176,14 @@ describe('Test network-area-diagram-viewer', () => {
     }
 });
 
-function busNode(index: number, legend: string): BusNodeMetadata {
+function busNode(index: number, legend: string, style?: string): BusNodeMetadata {
     return {
         equipmentId: 'EQUIPMENT_ID_0',
-        index: index,
+        index,
         nbNeighbours: 0,
         svgId: '',
         vlNode: '0',
         legend,
+        ...(style !== undefined ? { style } : {}),
     };
 }
