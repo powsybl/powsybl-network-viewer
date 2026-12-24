@@ -89,3 +89,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  docs:
+    name: Docs validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: powsybl/github-ci/powsybl-docs-check@bb05993b6b322d94d89b1362650abb776e8d767b #main TODO use tag ref when available in github-ci
