@@ -1,0 +1,45 @@
+<!--
+  ~ Copyright (c) 2026, RTE (https://www.rte-france.com)
+  ~ This Source Code Form is subject to the terms of the Mozilla Public
+  ~ License, v. 2.0. If a copy of the MPL was not distributed with this
+  ~ file, You can obtain one at http://mozilla.org/MPL/2.0/.
+  ~ SPDX-License-Identifier: MPL-2.0
+  -->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>NAD viewer example</title>
+  <meta name="description" content="nat-viewer-example-app"/>
+  <meta name="author" content="PowSyBl team"/>
+  <link rel="icon" href="favicon.ico"/>
+  <!-- Optional demo CSS (not a npm export). Pin a release tag. -->
+  <!-- zoom.css: level-of-detail rules used with enableLevelOfDetail -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/gh/powsybl/powsybl-network-viewer@v3.8.0/demo/src/zoom.css"
+    crossorigin="anonymous"
+  />
+  <!-- style.css -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/gh/powsybl/powsybl-network-viewer@v3.8.0/demo/src/style.css"
+    crossorigin="anonymous"
+  />
+  <style>
+      .nad-sld-flex-container {
+          display: flex;
+          flex-direction: row;
+          flex-wrap: wrap;
+      }
+  </style>
+</head>
+<body>
+  <div class="nad-sld-flex-container">
+    <div id="nad"></div>
+    <div id="sld"></div>
+  </div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
