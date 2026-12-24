@@ -38,7 +38,7 @@
         "test": "vitest run",
         "test:unit": "vitest run --project unit-tests",
         "test:browser": "vitest run --project browser-tests",
-        "test:coverage": "vitest run --coverage",
+        "test:coverage": "npm run test:unit -- --coverage",
         "start": "vite demo/ --config demo/vite.config.ts",
         "start:open": "vite demo/ --config demo/vite.config.ts --open",
         "lint": "eslint --cache --report-unused-disable-directives --report-unused-inline-configs warn --max-warnings 0 .",
