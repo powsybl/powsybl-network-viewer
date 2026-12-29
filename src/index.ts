@@ -31,6 +31,7 @@ export {
     LayoutParameters,
     SvgParameters,
     SingleLineDiagramViewer,
+    SldNavigationMode,
     type OnBreakerCallbackType,
     type OnBusCallbackType,
     type OnFeederCallbackType,

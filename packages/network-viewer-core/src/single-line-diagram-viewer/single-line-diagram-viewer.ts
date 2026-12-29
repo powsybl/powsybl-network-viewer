@@ -83,6 +83,18 @@ export interface SLDMetadata {
     layoutParams: unknown;
 }
 
+/**
+ * How the user navigates to the next voltage level from a feeder in the SLD.
+ * - ARROW: click on the navigation arrow drawn next to the feeder (default, historical behaviour)
+ * - LABEL: left click on the feeder label
+ * - ARROW_AND_LABEL: both of the above
+ */
+export enum SldNavigationMode {
+    ARROW = 'ARROW',
+    LABEL = 'LABEL',
+    ARROW_AND_LABEL = 'ARROW_AND_LABEL',
+}
+
 export type OnNextVoltageCallbackType = (nextVId: string, event: MouseEvent) => void;
 
 export type OnBreakerCallbackType = (breakerId: string, open: boolean, switchElement: SVGElement | null) => void;
@@ -122,6 +134,7 @@ export class SingleLineDiagramViewer {
     arrowHoverSvg: string;
     svgDraw: Svg | undefined;
     onToggleHoverCallback: OnToggleSldHoverCallbackType | null;
+    navigationMode: SldNavigationMode;
 
     constructor(
         container: HTMLElement,
@@ -137,7 +150,8 @@ export class SingleLineDiagramViewer {
         onFeederCallback: OnFeederCallbackType | null,
         onBusCallback: OnBusCallbackType | null,
         selectionBackColor: string,
-        onToggleHoverCallback: OnToggleSldHoverCallbackType | null
+        onToggleHoverCallback: OnToggleSldHoverCallbackType | null,
+        navigationMode: SldNavigationMode = SldNavigationMode.ARROW
     ) {
         this.container = container;
         this.svgType = svgType;
@@ -155,8 +169,9 @@ export class SingleLineDiagramViewer {
         this.init(minWidth, minHeight, maxWidth, maxHeight);
         this.arrowSvg = ARROW_SVG;
         this.arrowHoverSvg = ARROW_HOVER_SVG;
-        this.addNavigationArrow();
         this.onToggleHoverCallback = onToggleHoverCallback;
+        this.navigationMode = navigationMode;
+        this.addNavigationHandlers();
     }
 
     public setWidth(width: number): void {
@@ -341,60 +356,105 @@ export class SingleLineDiagramViewer {
         return { width: width, height: height, viewbox: viewbox };
     }
 
-    private addNavigationArrow() {
-        if (this.onNextVoltageCallback !== null) {
-            let navigable = this.svgMetadata?.nodes.filter((el) => el.nextVId);
-            let vlList = this.svgMetadata?.nodes.map((element) => element.vid);
-            vlList = vlList?.filter((element, index) => element !== '' && vlList?.indexOf(element) === index);
-
-            //remove arrows if the arrow points to the current svg
-            navigable = navigable?.filter((element) => {
-                return vlList?.indexOf(element.nextVId) === -1;
-            });
-
-            const highestY = new Map();
-            const lowestY = new Map();
-            let y;
-
-            navigable?.forEach((element) => {
-                const elementById: HTMLElement | null = this.container.querySelector('#' + element.id);
-                if (elementById != null) {
-                    const transform: string[] | undefined = elementById?.getAttribute('transform')?.split(',');
-
-                    const ys = transform?.[1]?.match(/\d+/)?.[0];
-                    if (ys !== undefined) {
-                        y = Number.parseInt(ys, 10);
-                        if (highestY.get(element.vid) === undefined || y > highestY.get(element.vid)) {
-                            highestY.set(element.vid, y);
-                        }
-                        if (lowestY.get(element.vid) === undefined || y < lowestY.get(element.vid)) {
-                            lowestY.set(element.vid, y);
-                        }
-                    }
-                }
-            });
-
-            navigable?.forEach((element) => {
-                const elementById: HTMLElement | null = this.container.querySelector('#' + element.id);
-                if (elementById != null) {
-                    const transform: string[] | undefined = elementById?.getAttribute('transform')?.split(',');
-                    const xs = transform?.[0]?.match(/\d+/)?.[0];
-                    if (xs !== undefined) {
-                        const x = Number.parseInt(xs, 10);
-                        const feederWidth =
-                            this.svgMetadata?.components.find((comp) => comp.type === element.componentType)?.size
-                                .width || 0;
-                        this.createSvgArrow(
-                            elementById,
-                            element.direction,
-                            x + feederWidth / 2,
-                            highestY.get(element.vid),
-                            lowestY.get(element.vid)
-                        );
-                    }
-                }
-            });
+    private addNavigationHandlers() {
+        if (this.onNextVoltageCallback === null) {
+            return;
         }
+        if (
+            this.navigationMode === SldNavigationMode.ARROW ||
+            this.navigationMode === SldNavigationMode.ARROW_AND_LABEL
+        ) {
+            this.addNavigationArrow();
+        }
+        if (
+            this.navigationMode === SldNavigationMode.LABEL ||
+            this.navigationMode === SldNavigationMode.ARROW_AND_LABEL
+        ) {
+            this.addNavigationLabelClick();
+        }
+    }
+
+    private getNavigableNodes(): SLDMetadataNode[] {
+        let navigable = this.svgMetadata?.nodes.filter((el) => el.nextVId) ?? [];
+        let vlList = this.svgMetadata?.nodes.map((element) => element.vid);
+        vlList = vlList?.filter((element, index) => element !== '' && vlList?.indexOf(element) === index);
+
+        navigable = navigable.filter((element) => {
+            return vlList?.indexOf(element.nextVId) === -1;
+        });
+        return navigable;
+    }
+
+    private addNavigationLabelClick() {
+        this.getNavigableNodes().forEach((element) => {
+            const svgText: SVGTextElement | null | undefined = this.container
+                ?.querySelector('#' + element.id)
+                ?.querySelector('text[class="sld-label"]');
+            if (svgText !== undefined && svgText !== null) {
+                svgText.style.cursor = 'pointer';
+                let dragged = false;
+                svgText.addEventListener('mousedown', () => {
+                    dragged = false;
+                });
+                svgText.addEventListener('mousemove', () => {
+                    dragged = true;
+                });
+                svgText.addEventListener('mouseup', (event) => {
+                    if (dragged || event.button !== 0) {
+                        return;
+                    }
+                    this.onToggleHoverCallback?.(false, null, '', '');
+                    this.onNextVoltageCallback?.(element.nextVId, event);
+                });
+            }
+        });
+    }
+
+    private addNavigationArrow() {
+        const navigable = this.getNavigableNodes();
+
+        const highestY = new Map();
+        const lowestY = new Map();
+        let y;
+
+        navigable?.forEach((element) => {
+            const elementById: HTMLElement | null = this.container.querySelector('#' + element.id);
+            if (elementById != null) {
+                const transform: string[] | undefined = elementById?.getAttribute('transform')?.split(',');
+
+                const ys = transform?.[1]?.match(/\d+/)?.[0];
+                if (ys !== undefined) {
+                    y = Number.parseInt(ys, 10);
+                    if (highestY.get(element.vid) === undefined || y > highestY.get(element.vid)) {
+                        highestY.set(element.vid, y);
+                    }
+                    if (lowestY.get(element.vid) === undefined || y < lowestY.get(element.vid)) {
+                        lowestY.set(element.vid, y);
+                    }
+                }
+            }
+        });
+
+        navigable?.forEach((element) => {
+            const elementById: HTMLElement | null = this.container.querySelector('#' + element.id);
+            if (elementById != null) {
+                const transform: string[] | undefined = elementById?.getAttribute('transform')?.split(',');
+                const xs = transform?.[0]?.match(/\d+/)?.[0];
+                if (xs !== undefined) {
+                    const x = Number.parseInt(xs, 10);
+                    const feederWidth =
+                        this.svgMetadata?.components.find((comp) => comp.type === element.componentType)?.size.width ||
+                        0;
+                    this.createSvgArrow(
+                        elementById,
+                        element.direction,
+                        x + feederWidth / 2,
+                        highestY.get(element.vid),
+                        lowestY.get(element.vid)
+                    );
+                }
+            }
+        });
     }
 
     private readonly setArrowsStyle = (target: SVGElement, color1: string, color2: string) => {

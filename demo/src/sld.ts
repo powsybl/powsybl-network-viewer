@@ -11,7 +11,7 @@ import SldSvgExampleMeta from './diagram-viewers/data/sld/sld-example_metadata.j
 import SldSvgSubExample from './diagram-viewers/data/sld/sld-sub-example.svg';
 import SldSvgSubExampleMeta from './diagram-viewers/data/sld/sld-sub-example_metadata.json';
 
-import { SingleLineDiagramViewer } from '../../src';
+import { SingleLineDiagramViewer, SldNavigationMode } from '../../src';
 import {
     handleBus,
     handleFeeder,
@@ -63,7 +63,8 @@ const addSldToDemo = () => {
                 handleFeeder, //callback on the feeders
                 handleBus, //callback on the buses
                 'lightblue', //arrows color
-                handleToggleSldHover //hovers on equipments callback
+                handleToggleSldHover, //hovers on equipments callback
+                SldNavigationMode.ARROW_AND_LABEL //navigate to next voltage level with the arrows and the feeder labels
             );
         });
 
