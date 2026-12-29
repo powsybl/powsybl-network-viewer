@@ -13,8 +13,8 @@ import svgContent2 from './diagram-viewers/data/nad_style_origin_example2.svg?ra
 import metadata2 from './diagram-viewers/data/nad_style_origin_example2_metadata.json';
 
 import {
-    handleNodeMove,
-    handleNodeSelect,
+    handleNodesMove,
+    handleNodeClick,
     handleRightClick,
     handleTextNodeMove,
     handleToggleNadHover,
@@ -31,9 +31,9 @@ export function setupNad(
     return new NetworkAreaDiagramViewer(container, svgContent, metadata, {
         enableDragInteraction: true,
         addButtons: true,
-        onMoveNodeCallback: handleNodeMove,
+        onMoveNodesCallback: handleNodesMove,
         onMoveTextNodeCallback: handleTextNodeMove,
-        onSelectNodeCallback: handleNodeSelect,
+        onClickNodeCallback: handleNodeClick,
         onToggleHoverCallback: handleToggleNadHover,
         onRightClickCallback: handleRightClick,
         enableLevelOfDetail: enableLevelOfDetail,
