@@ -5,14 +5,15 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-//FIXME workaround svg.panzoom.js import crash even though it's not used
-/* eslint-disable */
-declare var SVG: any;
+// FIXME workaround svg.panzoom.js import crash even though it's not used
+declare global {
+    var SVG: any;
+}
 global.SVG = () => {};
 global.SVG.extend = () => {};
-/* eslint-enable */
-// MOCK use of CSS escape
+
 import cssEscape from 'css.escape';
+// MOCK use of CSS escape
 if (!globalThis.CSS) {
     globalThis.CSS = {} as typeof CSS;
 }
