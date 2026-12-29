@@ -54,6 +54,7 @@ export default defineConfig({
                 '**/*.browser.test.{ts,tsx}',
                 '**/*.test.utils.ts',
                 '**/__screenshots__/**',
+                '**/*.d.ts',
             ],
         },
     },
