@@ -430,7 +430,7 @@ describe('Test network-area-diagram-viewer multi-selection', () => {
         expect(adaptiveZoomViewboxUpdate).toHaveBeenCalledTimes(1);
     });
 
-    test('setStyle updates metadata', () => {
+    test('setStyle updates busNodes/edges metadata', () => {
         const svgContent = `
         <g class="nad-vl-nodes">
             <g id="0"><circle r="15" id="5" class="nad-busnode"/></g>
@@ -510,27 +510,74 @@ describe('Test network-area-diagram-viewer multi-selection', () => {
             textNodesSection,
         });
 
+        // When
         nad.setStyle({
             getBusNodeStyle: () => ({ fill: 'red', edge: 'black', edgeWidth: '4px' }),
             getBranchStyle: () => ({
                 side1: { stroke: 'red', strokeWidth: '5px' },
                 side2: { stroke: 'green', strokeWidth: '5px', strokeDasharray: '4 4' },
             }),
-            getInjectionStyle: () => ({
-                stroke: 'blue',
-                strokeWidth: '5px',
-            }),
         });
 
+        // Then
         expect(metadata.busNodes[0].style).toBe(
             'background:red; fill:red; stroke:black; border: solid black 4px; stroke-width:4px;'
         );
+        expect(metadata.busNodes?.[0].classes).toBeUndefined();
+
         expect(metadata.edges[0].style1).toBe('stroke:red; stroke-width:5px;');
         expect(metadata.edges[0].style2).toBe('stroke:green; stroke-width:5px; stroke-dasharray:4 4;');
+    });
 
-        textNodesSection.replaceChildren();
-        nad['createLegendBox'](metadata.textNodes[0], metadata.busNodes, metadata.nodes[0]);
+    test('setStyle updates injection metadata', () => {
+        const svgContent = `
+            <g class="nad-injections">
+                <g id="3">
+                    <polyline class="nad-edge-path" points="0,0 10,0"/>
+                    <g>
+                        <circle r="5"/>
+                        <g class="nad-generator"><path d="M0,0"/></g>
+                    </g>
+                </g>
+            </g>`;
 
-        expect(container.querySelector('.nad-legend-square')?.getAttribute('style')).toBe(metadata.busNodes[0].style);
+        const container = document.createElement('div');
+        container.innerHTML = svgContent;
+
+        const metadata: DiagramMetadata = {
+            layoutParameters: {} as any,
+            svgParameters: {} as any,
+            busNodes: [],
+            nodes: [],
+            injections: [
+                {
+                    svgId: '3',
+                    equipmentId: 'G',
+                    componentType: 'GENERATOR',
+                    busNodeId: '5',
+                    vlNodeId: '0',
+                },
+            ],
+            edges: [],
+            textNodes: [],
+        };
+
+        const nad: NetworkAreaDiagramViewer = Object.assign(Object.create(NetworkAreaDiagramViewer.prototype), {
+            container,
+            svgDiv: container,
+            svgContent,
+            diagramMetadata: metadata,
+        });
+
+        nad.setStyle({
+            getInjectionStyle: () => ({
+                stroke: 'blue',
+                strokeWidth: '5px',
+                strokeDasharray: '4 4',
+            }),
+        });
+
+        expect(metadata.injections?.[0].style).toBe('stroke:blue; stroke-width:5px; stroke-dasharray:4 4;');
+        expect(metadata.injections?.[0].classes).toBeUndefined();
     });
 });

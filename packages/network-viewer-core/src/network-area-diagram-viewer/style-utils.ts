@@ -107,6 +107,7 @@ export function updateInjectionStyle(
     if (diagramMetadata?.injections) {
         diagramMetadata.injections.forEach((injectionNode) => {
             const injectionNodeStyle = style?.getInjectionStyle?.(injectionNode?.equipmentId) as NadInjectionStyle;
+            setOptionalStyle(injectionNode, formatLineStyle(injectionNodeStyle));
             const element = findSvgElement(container, injectionNode.svgId) as SVGElement;
             element?.removeAttribute('style');
             const subElements = element?.querySelectorAll('*');
