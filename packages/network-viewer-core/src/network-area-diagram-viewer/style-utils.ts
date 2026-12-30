@@ -56,52 +56,48 @@ export function updateEdgeStyle(diagramMetadata: DiagramMetadata, container: HTM
 
         if (edge.type == 'ThreeWtEdge' || edge.type == 'ThreeWtPstEdge') {
             const threeEdgeStyle = style?.getThreeWtStyle?.(edge.equipmentId) as NadThreeWtStyle;
-            const element = findSvgElement(container, edge.svgId);
-            const polyline = element?.querySelector(':scope > polyline') as SVGElement;
+            const threeWtElement = findSvgElement(container, edge.svgId);
+            const polyline = threeWtElement?.querySelector(':scope > polyline') as SVGElement;
+            let sideStyle = threeEdgeStyle?.side3;
             if (edge.side == 'ONE') {
+                sideStyle = threeEdgeStyle?.side1;
                 polyline.removeAttribute('style');
-                applyLineStyle(polyline, threeEdgeStyle?.side1);
+                applyLineStyle(polyline, sideStyle);
             }
-            if (edge.side == `TWO`) {
+            if (edge.side == 'TWO') {
+                sideStyle = threeEdgeStyle?.side2;
                 polyline.removeAttribute('style');
-                applyLineStyle(polyline, threeEdgeStyle?.side2);
+                applyLineStyle(polyline, sideStyle);
             }
             if (edge.side == 'THREE') {
                 polyline.removeAttribute('style');
-                applyLineStyle(polyline, threeEdgeStyle?.side3);
+                applyLineStyle(polyline, sideStyle);
             }
-            const sideStyle =
-                edge.side === 'ONE'
-                    ? threeEdgeStyle?.side1
-                    : edge.side === 'TWO'
-                      ? threeEdgeStyle?.side2
-                      : threeEdgeStyle?.side3;
+            // metadata update
             const edgeStyle = formatLineStyle(sideStyle);
+            delete edge.style1;
             if (edgeStyle) {
                 edge.style1 = edgeStyle;
-            } else {
-                delete edge.style1;
             }
-            // https://github.com/powsybl/powsybl-diagram/blob/main/network-area-diagram/src/main/java/com/powsybl/nad/svg/metadata/DiagramMetadata.java#L203-L204
             // Three-winding legs store their style in style1, style2 is null.
+            // https://github.com/powsybl/powsybl-diagram/blob/main/network-area-diagram/src/main/java/com/powsybl/nad/svg/metadata/DiagramMetadata.java#L203-L204
             delete edge.style2;
-        } else {
-            const branchStyle = style.getBranchStyle?.(edge.equipmentId);
-            const style1 = formatLineStyle(branchStyle?.side1);
-            const style2 = formatLineStyle(branchStyle?.side2);
-            if (style1) {
-                edge.style1 = style1;
-            } else {
-                delete edge.style1;
-            }
-            if (style2) {
-                edge.style2 = style2;
-            } else {
-                delete edge.style2;
-            }
+            return;
+        }
+        const edgeBranchStyle = style.getBranchStyle?.(edge.equipmentId);
+        const style1 = formatLineStyle(edgeBranchStyle?.side1);
+        const style2 = formatLineStyle(edgeBranchStyle?.side2);
+        delete edge.style1;
+        if (style1) {
+            edge.style1 = style1;
+        }
+        delete edge.style2;
+        if (style2) {
+            edge.style2 = style2;
         }
     });
 }
+
 // Injections Style
 export function updateInjectionStyle(
     diagramMetadata: DiagramMetadata,

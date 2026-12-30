@@ -16,7 +16,7 @@ import * as DiagramUtils from './diagram-utils';
 import { EdgeMetadata } from './diagram-metadata';
 import * as MetadataUtils from './metadata-utils';
 import { EdgeType } from './diagram-types';
-import { NadInjectionStyle, NadStyleProvider, NadStyleRegistry } from './nad-style-registry';
+import { NadStyleProvider, NadStyleRegistry } from './nad-style-registry';
 
 describe('Test network-area-diagram-viewer', () => {
     let container: HTMLDivElement;
