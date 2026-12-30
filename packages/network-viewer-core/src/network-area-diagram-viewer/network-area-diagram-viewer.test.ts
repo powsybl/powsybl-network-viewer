@@ -16,7 +16,7 @@ import * as DiagramUtils from './diagram-utils';
 import { EdgeMetadata } from './diagram-metadata';
 import * as MetadataUtils from './metadata-utils';
 import { EdgeType } from './diagram-types';
-import { NadStyleProvider, NadStyleRegistry } from './nad-style-registry';
+import { NadInjectionStyle, NadStyleProvider, NadStyleRegistry } from './nad-style-registry';
 
 describe('Test network-area-diagram-viewer', () => {
     let container: HTMLDivElement;
@@ -428,5 +428,109 @@ describe('Test network-area-diagram-viewer multi-selection', () => {
         expect(getElement(nad, '9').getAttribute('transform')).toBe('translate(10.00,20.00)');
         expect(getElement(nad, '4').getAttribute('transform')).toBe('translate(60.00,70.00)');
         expect(adaptiveZoomViewboxUpdate).toHaveBeenCalledTimes(1);
+    });
+
+    test('setStyle updates metadata', () => {
+        const svgContent = `
+        <g class="nad-vl-nodes">
+            <g id="0"><circle r="15" id="5" class="nad-busnode"/></g>
+        </g>
+        <g class="nad-branch-edges">
+            <g id="11">
+                <polyline class="nad-edge-path" points="0,0 10,0"/>
+                <polyline class="nad-edge-path" points="20,0 10,0"/>
+            </g>
+        </g>
+        <g class="nad-text-nodes">
+            <foreignObject id="1">
+                <div class="nad-label-box">
+                    <div>VL1</div>
+                    <div class="nad-bus-descr"><span class="nad-legend-square"></span>400 kV</div>
+                </div>
+            </foreignObject>
+        </g>`;
+
+        const container = document.createElement('div');
+        container.innerHTML = svgContent;
+
+        const metadata: DiagramMetadata = {
+            layoutParameters: {} as any,
+            svgParameters: {} as any,
+            busNodes: [
+                {
+                    svgId: '5',
+                    equipmentId: 'VL1_0',
+                    nbNeighbours: 1,
+                    index: 0,
+                    vlNode: '0',
+                    legend: '400 kV',
+                    style: 'background:blue; fill:blue;',
+                },
+            ],
+            nodes: [
+                {
+                    svgId: '0',
+                    equipmentId: 'VL1',
+                    x: 0,
+                    y: 0,
+                    legendSvgId: '1',
+                    legendHeader: ['VL1'],
+                },
+            ],
+            edges: [
+                {
+                    svgId: '11',
+                    equipmentId: 'L1',
+                    node1: '0',
+                    node2: '0',
+                    busNode1: '5',
+                    busNode2: '5',
+                    type: 'LineEdge',
+                },
+            ],
+            textNodes: [
+                {
+                    svgId: '1',
+                    equipmentId: 'VL1',
+                    vlNode: '0',
+                    shiftX: 0,
+                    shiftY: 0,
+                    connectionShiftX: 0,
+                    connectionShiftY: 0,
+                },
+            ],
+        };
+
+        const textNodesSection = container.querySelector('g.nad-text-nodes') as SVGElement;
+        const nad: NetworkAreaDiagramViewer = Object.assign(Object.create(NetworkAreaDiagramViewer.prototype), {
+            container,
+            svgDiv: container,
+            svgContent,
+            diagramMetadata: metadata,
+            textNodesSection,
+        });
+
+        nad.setStyle({
+            getBusNodeStyle: () => ({ fill: 'red', edge: 'black', edgeWidth: '4px' }),
+            getBranchStyle: () => ({
+                side1: { stroke: 'red', strokeWidth: '5px' },
+                side2: { stroke: 'green', strokeWidth: '5px', strokeDasharray: '4 4' },
+            }),
+            getInjectionStyle: () => ({
+                stroke: 'blue',
+                strokeWidth: '5px',
+            }),
+        });
+
+        expect(metadata.busNodes[0].style).toBe(
+            'background:red; fill:red; stroke:black; border: solid black 4px; stroke-width:4px;'
+        );
+        expect(metadata.edges[0].style1).toBe('stroke:red; stroke-width:5px;');
+        expect(metadata.edges[0].style2).toBe('stroke:green; stroke-width:5px; stroke-dasharray:4 4;');
+
+        textNodesSection.replaceChildren();
+        nad['createLegendBox'](metadata.textNodes[0], metadata.busNodes, metadata.nodes[0]);
+
+        expect(container.querySelector('.nad-legend-square')?.getAttribute('style')).toBe(metadata.busNodes[0].style);
     });
 });

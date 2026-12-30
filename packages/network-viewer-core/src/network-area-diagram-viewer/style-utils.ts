@@ -23,11 +23,12 @@ function findSvgElement(container: HTMLElement, svgId: string): SVGElement | nul
 // Bus Node Style
 export function updateBusNodesStyle(diagramMetadata: DiagramMetadata, container: HTMLElement, style: NadStyleProvider) {
     diagramMetadata?.busNodes.forEach((busNode) => {
-        const busNodeStyle = style?.getBusNodeStyle?.(busNode?.equipmentId) as NadBusNodeStyle;
+        const busNodeStyle = style.getBusNodeStyle?.(busNode.equipmentId);
+        setOptionalStyle(busNode, formatBusNodeStyle(busNodeStyle));
         const element = findSvgElement(container, busNode.svgId);
         if (element) {
             element.removeAttribute('style');
-            applyBusNodeStyle(element, busNodeStyle);
+            applyBusNodeStyle(element, busNodeStyle as NadBusNodeStyle);
         }
     });
 }
@@ -35,7 +36,7 @@ export function updateBusNodesStyle(diagramMetadata: DiagramMetadata, container:
 // Edge / Branch Style
 export function updateEdgeStyle(diagramMetadata: DiagramMetadata, container: HTMLElement, style: NadStyleProvider) {
     diagramMetadata?.edges.forEach((edge) => {
-        const branchStyle = style?.getBranchStyle?.(edge?.equipmentId) as NadBranchStyle;
+        const branchStyle = style?.getBranchStyle?.(edge.equipmentId) as NadBranchStyle;
         const element = findSvgElement(container, edge.svgId) as SVGElement;
         const paths = element?.querySelectorAll(':scope > path');
         const polylines = element?.querySelectorAll(':scope > polyline');
@@ -52,7 +53,8 @@ export function updateEdgeStyle(diagramMetadata: DiagramMetadata, container: HTM
             circles.forEach((elem) => elem.removeAttribute('style'));
             applyStyleOnSides(circles, branchStyle);
         }
-        if (edge.type == 'ThreeWtEdge') {
+
+        if (edge.type == 'ThreeWtEdge' || edge.type == 'ThreeWtPstEdge') {
             const threeEdgeStyle = style?.getThreeWtStyle?.(edge.equipmentId) as NadThreeWtStyle;
             const element = findSvgElement(container, edge.svgId);
             const polyline = element?.querySelector(':scope > polyline') as SVGElement;
@@ -67,6 +69,35 @@ export function updateEdgeStyle(diagramMetadata: DiagramMetadata, container: HTM
             if (edge.side == 'THREE') {
                 polyline.removeAttribute('style');
                 applyLineStyle(polyline, threeEdgeStyle?.side3);
+            }
+            const sideStyle =
+                edge.side === 'ONE'
+                    ? threeEdgeStyle?.side1
+                    : edge.side === 'TWO'
+                      ? threeEdgeStyle?.side2
+                      : threeEdgeStyle?.side3;
+            const edgeStyle = formatLineStyle(sideStyle);
+            if (edgeStyle) {
+                edge.style1 = edgeStyle;
+            } else {
+                delete edge.style1;
+            }
+            // https://github.com/powsybl/powsybl-diagram/blob/main/network-area-diagram/src/main/java/com/powsybl/nad/svg/metadata/DiagramMetadata.java#L203-L204
+            // Three-winding legs store their style in style1, style2 is null.
+            delete edge.style2;
+        } else {
+            const branchStyle = style.getBranchStyle?.(edge.equipmentId);
+            const style1 = formatLineStyle(branchStyle?.side1);
+            const style2 = formatLineStyle(branchStyle?.side2);
+            if (style1) {
+                edge.style1 = style1;
+            } else {
+                delete edge.style1;
+            }
+            if (style2) {
+                edge.style2 = style2;
+            } else {
+                delete edge.style2;
             }
         }
     });
@@ -167,4 +198,47 @@ function applyInjectionNodeStyle(element: SVGElement, injectionStyle: NadInjecti
     if (injectionStyle?.strokeWidth) element?.style.setProperty('stroke-width', injectionStyle?.strokeWidth);
     if (injectionStyle?.strokeDasharray)
         element?.style.setProperty('stroke-dasharray', injectionStyle?.strokeDasharray);
+}
+
+function formatBusNodeStyle(style: NadBusNodeStyle | undefined): string | undefined {
+    if (!style) {
+        return undefined;
+    }
+    const parts: string[] = [];
+    if (style.fill) {
+        parts.push(`background:${style.fill}; fill:${style.fill};`);
+    }
+    if (style.edge) {
+        parts.push(`stroke:${style.edge};`);
+        parts.push(`border: solid ${style.edge} ${style.edgeWidth ?? '1px'};`);
+    }
+    if (style.edgeWidth) {
+        parts.push(`stroke-width:${style.edgeWidth};`);
+    }
+    return parts.length > 0 ? parts.join(' ') : undefined;
+}
+
+function formatLineStyle(style: NadLineStyle | undefined): string | undefined {
+    if (!style) {
+        return undefined;
+    }
+    const parts: string[] = [];
+    if (style.stroke) {
+        parts.push(`stroke:${style.stroke};`);
+    }
+    if (style.strokeWidth) {
+        parts.push(`stroke-width:${style.strokeWidth};`);
+    }
+    if (style.strokeDasharray) {
+        parts.push(`stroke-dasharray:${style.strokeDasharray};`);
+    }
+    return parts.length > 0 ? parts.join(' ') : undefined;
+}
+
+function setOptionalStyle<T extends { style?: string }>(item: T, style: string | undefined) {
+    if (style) {
+        item.style = style;
+    } else {
+        delete item.style;
+    }
 }
