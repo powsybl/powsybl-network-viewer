@@ -42,6 +42,8 @@ import { Dimensions, EdgeType, ElementType, HalfEdge, ViewBox } from './diagram-
 import { LibraryComponent } from './library-component';
 import DefaultLibraryComponents from '../resources/default-library/components.json';
 import * as ComponentUtils from './component-utils';
+import { NadStyleProvider } from './nad-style-registry';
+import { updateBusNodesStyle, updateEdgeStyle, updateInjectionStyle, updateThreeWTNodeStyle } from './style-utils.ts';
 import { PolygonSelection } from './polygon-selection';
 
 // Type for cancelable debounced functions (replaces @mui/utils Cancelable)
@@ -165,6 +167,8 @@ export class NetworkAreaDiagramViewer {
 
     componentLibrary: LibraryComponent[] = DefaultLibraryComponents;
 
+    style: NadStyleProvider | undefined;
+
     static readonly ZOOM_CLASS_PREFIX = 'nad-zoom-';
     static readonly SELECTED_CLASS = 'nad-selected';
 
@@ -239,6 +243,11 @@ export class NetworkAreaDiagramViewer {
 
     public setSvgContent(svgContent: string): void {
         this.svgContent = svgContent;
+    }
+
+    public setStyle(style: NadStyleProvider): void {
+        this.style = style;
+        this.refreshStyle();
     }
 
     public getWidth(): number {
@@ -3369,6 +3378,23 @@ export class NetworkAreaDiagramViewer {
         if (svgElement) {
             const observer = new MutationObserver(sync);
             observer.observe(svgElement, { attributes: true, attributeFilter: ['viewBox'] });
+        }
+    }
+
+    private refreshStyle() {
+        if (this.diagramMetadata && this.style) {
+            updateBusNodesStyle(this.diagramMetadata, this.container, this.style);
+            updateEdgeStyle(this.diagramMetadata, this.container, this.style);
+            updateInjectionStyle(this.diagramMetadata, this.container, this.style);
+            updateThreeWTNodeStyle(this.diagramMetadata, this.container, this.style);
+
+            // keep svgContent aligned with the styled diagram
+            const diagramSvg = this.innerSvg ?? this.container.querySelector<SVGElement>('svg');
+            if (diagramSvg) {
+                this.setSvgContent(diagramSvg.outerHTML);
+            } else {
+                this.setSvgContent(this.container.innerHTML);
+            }
         }
     }
 }

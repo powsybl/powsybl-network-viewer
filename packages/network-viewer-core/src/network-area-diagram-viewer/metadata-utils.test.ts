@@ -11,6 +11,7 @@ import {
     BusNodeMetadata,
     DiagramPaddingMetadata,
     EdgeMetadata,
+    InjectionMetadata,
     NodeMetadata,
     PointMetadata,
     SvgParametersMetadata,
@@ -593,4 +594,18 @@ test('getEdgeType', () => {
     };
     expect(MetadataUtils.getEdgeType(edge)).toBe(EdgeType.TWO_WINDINGS_TRANSFORMER);
     expect(MetadataUtils.getStringEdgeType(edge)).toBe('TWO_WINDINGS_TRANSFORMER');
+});
+
+test('injection metadata includes style and classes', () => {
+    const injection: InjectionMetadata = {
+        svgId: '3',
+        equipmentId: 'G',
+        componentType: 'GENERATOR',
+        busNodeId: '5',
+        vlNodeId: '0',
+        classes: ['nad-generator'],
+        style: 'stroke:blue; stroke-width:5px;',
+    };
+    expect(injection.classes).toEqual(['nad-generator']);
+    expect(injection.style).toBe('stroke:blue; stroke-width:5px;');
 });

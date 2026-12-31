@@ -16,6 +16,7 @@ import * as DiagramUtils from './diagram-utils';
 import { EdgeMetadata } from './diagram-metadata';
 import * as MetadataUtils from './metadata-utils';
 import { EdgeType } from './diagram-types';
+import { NadStyleRegistry } from './nad-style-registry';
 
 describe('Test network-area-diagram-viewer', () => {
     let container: HTMLDivElement;
@@ -336,5 +337,247 @@ describe('Test network-area-diagram-viewer multi-selection', () => {
         expect(getElement(nad, '9').getAttribute('transform')).toBe('translate(10.00,20.00)');
         expect(getElement(nad, '4').getAttribute('transform')).toBe('translate(60.00,70.00)');
         expect(adaptiveZoomViewboxUpdate).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('NAD - custom style test', () => {
+    test('test setStyle and svg content', () => {
+        const container: HTMLDivElement = document.createElement('div');
+        const metadata: Partial<DiagramMetadata> = {
+            edges: [],
+            nodes: [],
+            busNodes: [
+                {
+                    svgId: '10',
+                    equipmentId: 'VL1_0',
+                    nbNeighbours: 0,
+                    index: 0,
+                    vlNode: '0',
+                    legend: '1.1 kV / 0.0°',
+                },
+                {
+                    svgId: '11',
+                    equipmentId: 'VL1_1',
+                    nbNeighbours: 0,
+                    index: 0,
+                    vlNode: '0',
+                    legend: '1.1 kV / 0.0°',
+                },
+            ],
+        };
+        const svgBusNode1 = `<g id="10" class="nad-vl70to120"><circle r="15" id="111" class="nad-bus-0 nad-busnode"></circle></g>`;
+        const svgBusNode2 = `<g id="11" class="nad-vl70to120"><circle r="15" id="222" class="nad-bus-1 nad-busnode"></circle></g>`;
+        const svg = '<svg><g class="nad-vl-nodes">' + svgBusNode1 + svgBusNode2 + '</g></svg>';
+        const nadContent =
+            '<div id="nad-viewer">' +
+            '<div id="zoom-buttons-bars"><button type="button">zoom</button></div>' +
+            '<div id="svg-container">' +
+            svg +
+            '</div>' +
+            '</div>';
+        const nadMetadata: DiagramMetadata = metadata as DiagramMetadata;
+        const nad: NetworkAreaDiagramViewer = Object.assign(Object.create(NetworkAreaDiagramViewer.prototype), {
+            container: Object.assign(container, { innerHTML: nadContent }),
+            svgContent: svg,
+            diagramMetadata: metadata,
+            innerSvg: container.querySelector('svg'),
+        });
+        expect(nad.getSvgContent()).toBe(svg);
+        const registry = new NadStyleRegistry()
+            .addStyleProvider('emptyStyleProvider', { getBusNodeStyle: () => ({}) })
+            .addStyleProvider('provider1', { getBusNodeStyle: () => ({ fill: 'green' }) })
+            .addStyleProvider('provider2', {
+                getBusNodeStyle: (node) => {
+                    if (node == 'VL1_0') return { fill: 'red' };
+                    if (node == 'VL1_1') return { fill: 'yellow' };
+                    return null as any;
+                },
+            });
+
+        // when provider2 applied
+        nad.setStyle(registry.getStyleProvider('provider1'));
+        // Then
+        expect(nad.getSvgContent()).toContain(
+            `<g id="10" class="nad-vl70to120" style="background: green; fill: green;"><circle r="15" id="111" class="nad-bus-0 nad-busnode"></circle></g>`
+        );
+        expect(nadMetadata.busNodes[0].style).toBe('background:green; fill:green;');
+        expect(nad.getSvgContent()).toContain(
+            `<g id="11" class="nad-vl70to120" style="background: green; fill: green;"><circle r="15" id="222" class="nad-bus-1 nad-busnode"></circle></g>`
+        );
+        expect(nadMetadata.busNodes[1].style).toBe('background:green; fill:green;');
+
+        // when empty style provider applied
+        nad.setStyle(registry.getStyleProvider('emptyStyleProvider'));
+        // Then
+        expect(nad.getSvgContent()).toEqual(svg);
+        expect(nadMetadata.busNodes[0].style).toBeUndefined();
+        expect(nadMetadata.busNodes[1].style).toBeUndefined();
+
+        // when provider2 applied
+        nad.setStyle(registry.getStyleProvider('provider2'));
+        // Then
+        expect(nad.getSvgContent()).toContain(
+            `<g id="10" class="nad-vl70to120" style="background: red; fill: red;"><circle r="15" id="111" class="nad-bus-0 nad-busnode"></circle></g>`
+        );
+        expect(nadMetadata.busNodes[0].style).toBe('background:red; fill:red;');
+        expect(nad.getSvgContent()).toContain(
+            `<g id="11" class="nad-vl70to120" style="background: yellow; fill: yellow;"><circle r="15" id="222" class="nad-bus-1 nad-busnode"></circle></g>`
+        );
+        expect(nadMetadata.busNodes[1].style).toBe('background:yellow; fill:yellow;');
+
+        // setStyle keeps svg content limited to the diagram svg
+        expect(nad.getSvgContent()).not.toContain('zoom-buttons-bars');
+        expect(nad.getSvgContent()).not.toContain('nad-viewer');
+    });
+
+    test('setStyle updates busNodes/edges metadata', () => {
+        const svgContent = `
+        <g class="nad-vl-nodes">
+            <g id="0"><circle r="15" id="5" class="nad-busnode"/></g>
+        </g>
+        <g class="nad-branch-edges">
+            <g id="11">
+                <polyline class="nad-edge-path" points="0,0 10,0"/>
+                <polyline class="nad-edge-path" points="20,0 10,0"/>
+            </g>
+        </g>
+        <g class="nad-text-nodes">
+            <foreignObject id="1">
+                <div class="nad-label-box">
+                    <div>VL1</div>
+                    <div class="nad-bus-descr"><span class="nad-legend-square"></span>400 kV</div>
+                </div>
+            </foreignObject>
+        </g>`;
+
+        const container = document.createElement('div');
+        container.innerHTML = svgContent;
+
+        const metadata: DiagramMetadata = {
+            layoutParameters: {} as any,
+            svgParameters: {} as any,
+            busNodes: [
+                {
+                    svgId: '5',
+                    equipmentId: 'VL1_0',
+                    nbNeighbours: 1,
+                    index: 0,
+                    vlNode: '0',
+                    legend: '400 kV',
+                    style: 'background:blue; fill:blue;',
+                },
+            ],
+            nodes: [
+                {
+                    svgId: '0',
+                    equipmentId: 'VL1',
+                    x: 0,
+                    y: 0,
+                    legendSvgId: '1',
+                    legendHeader: ['VL1'],
+                },
+            ],
+            edges: [
+                {
+                    svgId: '11',
+                    equipmentId: 'L1',
+                    node1: '0',
+                    node2: '0',
+                    busNode1: '5',
+                    busNode2: '5',
+                    type: 'LineEdge',
+                },
+            ],
+            textNodes: [
+                {
+                    svgId: '1',
+                    equipmentId: 'VL1',
+                    vlNode: '0',
+                    shiftX: 0,
+                    shiftY: 0,
+                    connectionShiftX: 0,
+                    connectionShiftY: 0,
+                },
+            ],
+        };
+
+        const textNodesSection = container.querySelector('g.nad-text-nodes') as SVGElement;
+        const nad: NetworkAreaDiagramViewer = Object.assign(Object.create(NetworkAreaDiagramViewer.prototype), {
+            container,
+            svgDiv: container,
+            svgContent,
+            diagramMetadata: metadata,
+            textNodesSection,
+        });
+
+        // When
+        nad.setStyle({
+            getBusNodeStyle: () => ({ fill: 'red', edge: 'black', edgeWidth: '4px' }),
+            getBranchStyle: () => ({
+                side1: { stroke: 'red', strokeWidth: '5px' },
+                side2: { stroke: 'green', strokeWidth: '5px', strokeDasharray: '4 4' },
+            }),
+        });
+
+        // Then
+        expect(metadata.busNodes[0].style).toBe(
+            'background:red; fill:red; stroke:black; border: solid black 4px; stroke-width:4px;'
+        );
+        expect(metadata.busNodes?.[0].classes).toBeUndefined();
+
+        expect(metadata.edges[0].style1).toBe('stroke:red; stroke-width:5px;');
+        expect(metadata.edges[0].style2).toBe('stroke:green; stroke-width:5px; stroke-dasharray:4 4;');
+    });
+
+    test('setStyle updates injection metadata', () => {
+        const svgContent = `
+            <g class="nad-injections">
+                <g id="3">
+                    <polyline class="nad-edge-path" points="0,0 10,0"/>
+                    <g>
+                        <circle r="5"/>
+                        <g class="nad-generator"><path d="M0,0"/></g>
+                    </g>
+                </g>
+            </g>`;
+
+        const container = document.createElement('div');
+        container.innerHTML = svgContent;
+
+        const metadata: DiagramMetadata = {
+            layoutParameters: {} as any,
+            svgParameters: {} as any,
+            busNodes: [],
+            nodes: [],
+            injections: [
+                {
+                    svgId: '3',
+                    equipmentId: 'G',
+                    componentType: 'GENERATOR',
+                    busNodeId: '5',
+                    vlNodeId: '0',
+                },
+            ],
+            edges: [],
+            textNodes: [],
+        };
+
+        const nad: NetworkAreaDiagramViewer = Object.assign(Object.create(NetworkAreaDiagramViewer.prototype), {
+            container,
+            svgDiv: container,
+            svgContent,
+            diagramMetadata: metadata,
+        });
+
+        nad.setStyle({
+            getInjectionStyle: () => ({
+                stroke: 'blue',
+                strokeWidth: '5px',
+                strokeDasharray: '4 4',
+            }),
+        });
+
+        expect(metadata.injections?.[0].style).toBe('stroke:blue; stroke-width:5px; stroke-dasharray:4 4;');
+        expect(metadata.injections?.[0].classes).toBeUndefined();
     });
 });
