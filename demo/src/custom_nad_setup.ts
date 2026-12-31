@@ -54,14 +54,14 @@ const containerExample1Customization = document.getElementById('svg-container-na
 if (!containerExample1Customization) {
     throw new Error('#svg-container-nad-custom-style-example1-result not found');
 }
-const zoomLebels = [0, 1000, 2200, 2500, 3000, 4000, 9000, 12000, 20000];
-setupNad(containerExample1, svgContent, metadata, true, zoomLebels);
+const zoomLabels = [0, 1000, 2200, 2500, 3000, 4000, 9000, 12000, 20000];
+setupNad(containerExample1, svgContent, metadata, true, zoomLabels);
 const nadViewerExample1Customization: NetworkAreaDiagramViewer = setupNad(
     containerExample1Customization,
     svgContent,
     metadata,
     true,
-    zoomLebels
+    zoomLabels
 );
 const customStyleProvider: NadStyleProvider = {
     getBusNodeStyle: () => {
@@ -120,13 +120,13 @@ const containerExample2Customization = document.getElementById('svg-container-na
 if (!containerExample2Customization) {
     throw new Error('#svg-container-nad-custom-style-example2-result not found');
 }
-setupNad(containerExample2, svgContent2, metadata2, true, zoomLebels);
+setupNad(containerExample2, svgContent2, metadata2, true, zoomLabels);
 const nadViewerExample2Customization: NetworkAreaDiagramViewer = setupNad(
     containerExample2Customization,
     svgContent2,
     metadata2,
     true,
-    zoomLebels
+    zoomLabels
 );
 
 const customStyleProvider3: NadStyleProvider = {

@@ -3387,7 +3387,14 @@ export class NetworkAreaDiagramViewer {
             updateEdgeStyle(this.diagramMetadata, this.container, this.style);
             updateInjectionStyle(this.diagramMetadata, this.container, this.style);
             updateThreeWTNodeStyle(this.diagramMetadata, this.container, this.style);
-            this.setSvgContent(this.container.innerHTML);
+
+            // keep svgContent aligned with the styled diagram
+            const diagramSvg = this.innerSvg ?? this.container.querySelector<SVGElement>('svg');
+            if (diagramSvg) {
+                this.setSvgContent(diagramSvg.outerHTML);
+            } else {
+                this.setSvgContent(this.container.innerHTML);
+            }
         }
     }
 }
