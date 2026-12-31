@@ -11,7 +11,7 @@ import { NetworkAreaDiagramViewer } from './network-area-diagram-viewer';
 import { BusNodeMetadata, DiagramMetadata, NodeMetadata, TextNodeMetadata } from './diagram-metadata';
 import { PolygonSelection } from './polygon-selection';
 import * as SvgUtils from './svg-utils';
-import { Point } from '@svgdotjs/svg.js';
+import { Point, Svg } from '@svgdotjs/svg.js';
 import * as DiagramUtils from './diagram-utils';
 import { EdgeMetadata } from './diagram-metadata';
 import * as MetadataUtils from './metadata-utils';
@@ -167,6 +167,14 @@ describe('Test network-area-diagram-viewer', () => {
         const edgeAfter = getEndPoint(nad, edge.svgId);
         expect(edgeAfter.x).toEqual(edgeBefore.x);
         expect(edgeAfter.y).toEqual(edgeBefore.y);
+    });
+
+    test('init replace the previous SVG', () => {
+        Object.assign(Svg.prototype, { panZoom: () => {} });
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"></svg>';
+        const nadViewer = new NetworkAreaDiagramViewer(container, svg, null, null);
+        nadViewer.init();
+        expect(container.querySelectorAll('#svg-container > svg')).toHaveLength(1);
     });
 
     function getEndPoint(nad: NetworkAreaDiagramViewer, edgeSvgId: string) {

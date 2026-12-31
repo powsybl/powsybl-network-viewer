@@ -494,6 +494,7 @@ export class NetworkAreaDiagramViewer {
             width: dimensions.viewbox.width,
             height: dimensions.viewbox.height,
         };
+        this.svgDiv.innerHTML = '';
         this.svgDraw = SVG().addTo(this.svgDiv).size(this.width, this.height).viewbox(viewBox);
         this.innerSvg = <SVGElement>this.svgDraw.svg(this.svgContent).node.firstElementChild;
         this.innerSvg.style.overflow = 'visible';
